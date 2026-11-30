@@ -43,6 +43,7 @@ Variants {
 
             IconButton {                      // меню приложений (логотип Arch)
                 text: "\uf303"
+                tooltip: "Menu"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
                 onClicked: UiState.toggle("launcher")
@@ -50,6 +51,7 @@ Variants {
 
             IconButton {                      // Приложение (Kitty)
                 text: "\ue795"
+                tooltip: "Kitty"
                 font.pixelSize: 24
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
@@ -58,6 +60,7 @@ Variants {
 
             IconButton {                      // Приложение (Yazi)
                 text: "\uf4d3"
+                tooltip: "Yazi"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
                 onClicked: Quickshell.execDetached(["sh", "-c", "kitty -e yazi"])
@@ -65,6 +68,7 @@ Variants {
 
             IconButton {                      // Приложение (Firefox)
                 text: "\udb80\ude39"
+                tooltip: "Firefox"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
                 onClicked: Quickshell.execDetached(["sh", "-c", "hyprctl dispatch focuswindow 'class:^(firefox)$' >/dev/null; " + "hyprctl activewindow -j | grep -q '\"class\": \"firefox\"' || firefox"])
@@ -90,18 +94,21 @@ Variants {
 
             IconButton {                      // горячие клавиши (клавиатура)
                 text: "\uf11c"
+                tooltip: "HotKeys"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
                 onClicked: UiState.toggle("shortcuts")
             }
             IconButton {                      // настройки: темы и обои
                 text: "\uf013"
+                tooltip: "Settings"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
                 onClicked: UiState.toggle("settings")
             }
             IconButton {                      // раскладка клавиатуры
                 text: KbLayout.code
+                tooltip: "Keyboard Layout"
                 font.pixelSize: 16
                 font.bold: true
                 baseColor: Theme.accent
@@ -110,6 +117,7 @@ Variants {
             }
             IconButton {                      // питание
                 text: "\uf011"
+                tooltip: "Power Menu"
                 hoverColor: Theme.error
                 onClicked: UiState.toggle("power")
             }
