@@ -38,6 +38,7 @@ load_palette() {
   TITLE=$(pick "$(opt name)" "$(basename "$P_SRC" .json)")
   # тёплый жёлтый только для Zed (комментарии + номер активной строки)
   ZED_COMMENT=$(pick "$(opt zed_comment)" "#f5c867")
+  INFO_ACCENT=$(pick "$(opt info_accent)" "#0da0ba")
 
   A=()
   local i
@@ -78,6 +79,7 @@ render() {
     -e "s|@TITLE@|$TITLE|g"
     -e "s|@ZED_BG@|$ZED_BG|g"
     -e "s|@ZED_COMMENT@|$ZED_COMMENT|g"
+    -e "s|@INFO_ACCENT@|$INFO_ACCENT|g"
     -e "s|@BG@|$BG|g"
     -e "s|@SURFACE@|$SURFACE|g"
     -e "s|@FG@|$FG|g"

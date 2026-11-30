@@ -78,7 +78,7 @@
         "ignored": "@MUTED2@",
         "ignored.background": "@BG@",
         "ignored.border": "@ANSI8@",
-        "info": "#0da0ba",
+        "info": "@INFO_ACCENT@",
         "info.background": "@BG@",
         "info.border": "@ANSI8@",
         "link_text.hover": "@ANSI6@",

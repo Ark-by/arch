@@ -22,12 +22,12 @@ local function bind(keys, dispatcher, description, flags)
 end
 
 -- Система
-bind(mainMod .. " + escape", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"), "Система: Выйти из сессии")
+bind(mainMod .. " + escape", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"), "Система: Выйти из сессии")
 
 -- Приложения
 bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal),    "Приложения: Терминал")
 bind(mainMod .. " + B", hl.dsp.exec_cmd(browser),     "Приложения: Браузер")
-bind(mainMod .. " + F", hl.dsp.exec_cmd(fileManager), "Приложения: Файловый менеджер")
+bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), "Приложения: Файловый менеджер")
 bind(mainMod .. " + Z", hl.dsp.exec_cmd(editor),      "Приложения: Редактор")
 
 -- Меню панели (Quickshell)

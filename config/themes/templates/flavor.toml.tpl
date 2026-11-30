@@ -1,6 +1,6 @@
 # vim:fileencoding=utf-8:foldmethod=marker
 #
-# Цвета согласованы с темой Zed (config/zed/themes/ark-tokyonight.json):
+# Цвета согласованы с темой Zed (config/zed/themes/ark-*.json):
 #   UI-текст      -> ACCENT          (text.accent)
 #   выделение     -> MUTED           (element.selected)
 #   поверхность   -> SURFACE         (tab.active_background)
