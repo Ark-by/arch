@@ -3,7 +3,7 @@ function fish_prompt --description 'Промпт: каталог, git-ветка
 
     # каталог: ~ вместо /home/ark, длинные пути сокращаются
     set_color brblue
-    printf '%s' (prompt_pwd)
+    printf '%s' (prompt_pwd --dir-length=0)
 
     # git-ветка, если внутри репозитория
     set -l branch (command git symbolic-ref --short HEAD 2>/dev/null)

@@ -2,7 +2,6 @@
 # set-theme — одна палитра из ~/.config/themes/<name>.json на все компоненты:
 #   quickshell, kitty, hyprland, yazi, micro (+ fish/fastfetch через ANSI)
 #
-# Шаблоны: ~/.config/themes/templates/{flavor.toml.tpl,tmtheme.xml.tpl,micro.micro.tpl}
 # Переменные: MICRO_SCHEME (по умолчанию ark), YAZI_FLAVOR (по умолчанию ark)
 set -euo pipefail
 
@@ -133,7 +132,6 @@ command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
 
 # ---------- 4. yazi (флейвор + указатель в theme.toml) ----------
 mkdir -p "$cfg/yazi/flavors/$YAZI_FLAVOR.yazi"
-render "$tpl/flavor.toml.tpl"  "$cfg/yazi/flavors/$YAZI_FLAVOR.yazi/flavor.toml"
 render "$tpl/tmtheme.xml.tpl"  "$cfg/yazi/flavors/$YAZI_FLAVOR.yazi/tmtheme.xml"
 
 yazi_theme="$cfg/yazi/theme.toml"

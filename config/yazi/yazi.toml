@@ -3,5 +3,7 @@ show_hidden = true
 
 [opener]
 edit = [
-  { run = "micro %s", desc = "micro", for = "unix", block = true },
+  { run = 'zeditor %s', desc = "Zed Editor", for = "unix", orphan = true },
+  { run = 'kitty -e ttt %s', desc = "TTT Editor", for = "unix", orphan = true },
+  { run = 'kitty -e nano %s', desc = "Nano Editor", for = "unix", orphan = true },
 ]

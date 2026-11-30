@@ -47,6 +47,13 @@ Variants {
                     MouseArea { anchors.fill: parent; onClicked: modelData.activate() }
                 }
             }
+
+            IconButton {                      // Приложение (Firefox)
+                text: "\udb80\ude39"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["sh", "-c", "hyprctl dispatch focuswindow 'class:^(firefox)$' >/dev/null; " + "hyprctl activewindow -j | grep -q '\"class\": \"firefox\"' || firefox"])
+            }
         }
 
         // ---------------- ЦЕНТР: ДАТА И ВРЕМЯ ----------------
@@ -79,12 +86,12 @@ Variants {
                 onClicked: UiState.toggle("settings")
             }
             IconButton {                      // раскладка клавиатуры
-                            text: KbLayout.code
-                            font.pixelSize: 15
-                            font.bold: true
-                            baseColor: Theme.accent
-                            hoverColor: Theme.fg
-                            onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
+                text: KbLayout.code
+                font.pixelSize: 16
+                font.bold: true
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"])
             }
             IconButton {                      // питание
                 text: "\uf011"

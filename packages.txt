@@ -18,7 +18,6 @@ kitty
 libpulse
 linux
 linux-firmware
-micro
 mkinitcpio
 noto-fonts
 noto-fonts-emoji

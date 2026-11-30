@@ -1,3 +1,4 @@
 rustdesk-bin
 yay
 hyprlogin
+ttt-bin
