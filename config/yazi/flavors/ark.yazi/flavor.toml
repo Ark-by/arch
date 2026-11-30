@@ -1,14 +1,18 @@
 # vim:fileencoding=utf-8:foldmethod=marker
 #
 # Цвета согласованы с темой Zed (config/zed/themes/ark-tokyonight.json):
-#   UI-текст      -> ACCENT          (text.accent #7aa2f7)
-#   выделение     -> MUTED           (element.selected #565f89)
-#   поверхность   -> SURFACE         (tab.active_background #292e42)
-#   строки        -> ANSI2 / green   (syntax.string #9ece6a)
-#   ключевые слова-> ANSI5 / magenta (syntax.keyword #bb9af7)
-#   числа         -> ORANGE          (syntax.number #ff9e64)
-#   операторы     -> OPERATOR        (syntax.operator #89ddff)
-#   ошибки        -> ANSI1 / red     (syntax.tag #f7768e)
+#   UI-текст      -> ACCENT          (text.accent)
+#   выделение     -> MUTED           (element.selected)
+#   поверхность   -> SURFACE         (tab.active_background)
+#   строки        -> ANSI2           (syntax.string)
+#   ключевые слова-> ANSI5           (syntax.keyword)
+#   числа         -> ORANGE          (syntax.number)
+#   операторы     -> OPERATOR        (syntax.operator)
+#   ошибки        -> ANSI1           (syntax.tag)
+#
+# Секции app.overall, indicator.padding, icon — намеренно не заданы:
+#   app.overall перекрасил бы фон терминала и убил прозрачность,
+#   indicator.padding — символы, icon — цвета Nerd Font.
 
 # : Manager {{{
 
@@ -104,6 +108,34 @@ perm_exec  = { fg = "#bb9af7" }
 # : }}}
 
 
+# : Which {{{
+
+[which]
+border          = { fg = "#7aa2f7" }
+mask            = { bg = "#202330" }
+cand            = { fg = "#9ece6a" }
+rest            = { fg = "#a9b1d6" }
+desc            = { fg = "#6a7196" }
+separator       = "  "
+separator_style = { fg = "#565f89" }
+
+# : }}}
+
+
+# : Confirm {{{
+
+[confirm]
+border    = { fg = "#7aa2f7" }
+title     = { fg = "#7aa2f7", bold = true }
+body      = { fg = "#c0caf5" }
+list      = { fg = "#c0caf5" }
+btn_yes   = { fg = "#1a1b26", bg = "#9ece6a", bold = true }
+btn_no    = { fg = "#f7768e" }
+btn_labels = [ "  [Y]es  ", "  (N)o  " ]
+
+# : }}}
+
+
 # : Pick {{{
 
 [pick]
@@ -120,6 +152,7 @@ inactive = { fg = "#6a7196" }
 border   = { fg = "#7aa2f7" }
 title    = { fg = "#6a7196" }
 value    = { fg = "#c0caf5" }
+hint     = { fg = "#565f89", italic = true }
 selected = { reversed = true }
 
 # : }}}
@@ -128,7 +161,9 @@ selected = { reversed = true }
 # : Completion {{{
 
 [cmp]
-border = { fg = "#7aa2f7" }
+border   = { fg = "#7aa2f7" }
+active   = { fg = "#7aa2f7", bold = true }
+inactive = { fg = "#6a7196" }
 
 # : }}}
 
@@ -139,19 +174,6 @@ border = { fg = "#7aa2f7" }
 border  = { fg = "#7aa2f7" }
 title   = { fg = "#6a7196" }
 hovered = { fg = "#7aa2f7", underline = true }
-
-# : }}}
-
-
-# : Which {{{
-
-[which]
-mask            = { bg = "#202330" }
-cand            = { fg = "#9ece6a" }
-rest            = { fg = "#a9b1d6" }
-desc            = { fg = "#6a7196" }
-separator       = "  "
-separator_style = { fg = "#565f89" }
 
 # : }}}
 

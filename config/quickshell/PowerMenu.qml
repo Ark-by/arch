@@ -40,7 +40,7 @@ PanelWindow {
                     { label: "Выключить",    icon: "\uf011", cmd: ["systemctl", "poweroff"] },
                     { label: "Перезагрузка", icon: "\uf021", cmd: ["systemctl", "reboot"] },
                     { label: "Спящий режим", icon: "\uf186", cmd: ["systemctl", "suspend"] },
-                    { label: "Выйти",        icon: "\uf08b", cmd: ["hyprctl", "dispatch", "exit"] }
+                    { label: "Выйти",        icon: "\uf08b", cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"] }
                 ]
                 delegate: Rectangle {
                     required property var modelData
