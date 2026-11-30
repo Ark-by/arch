@@ -248,3 +248,45 @@ rules = [
 ]
 
 # : }}}
+
+
+# : Icons {{{
+
+# Цвета иконок — из палитры, чтобы папки и спецпапки не оставались дефолтными.
+[icon]
+dirs = [
+	{ name = ".config",     text = "", fg = "@ORANGE@" },
+	{ name = ".git",        text = "", fg = "@ANSI1@" },
+	{ name = ".github",     text = "", fg = "@ACCENT@" },
+	{ name = ".npm",        text = "", fg = "@ANSI1@" },
+	{ name = "Desktop",     text = "", fg = "@ANSI6@" },
+	{ name = "Development", text = "", fg = "@ANSI2@" },
+	{ name = "Documents",   text = "", fg = "@ANSI6@" },
+	{ name = "Downloads",   text = "", fg = "@ANSI2@" },
+	{ name = "Library",     text = "", fg = "@ANSI3@" },
+	{ name = "Movies",      text = "", fg = "@ANSI5@" },
+	{ name = "Music",       text = "", fg = "@ANSI5@" },
+	{ name = "Pictures",    text = "", fg = "@TEAL@" },
+	{ name = "Public",      text = "", fg = "@ANSI7@" },
+	{ name = "Videos",      text = "", fg = "@ANSI5@" },
+]
+
+conds = [
+	# Special files
+	{ if = "orphan", text = "", fg = "@ANSI1@" },
+	{ if = "link",   text = "", fg = "@MUTED2@" },
+	{ if = "block",  text = "", fg = "@ANSI3@" },
+	{ if = "char",   text = "", fg = "@ANSI3@" },
+	{ if = "fifo",   text = "", fg = "@ANSI3@" },
+	{ if = "sock",   text = "", fg = "@ANSI3@" },
+	{ if = "sticky", text = "", fg = "@ANSI3@" },
+	{ if = "dummy",  text = "", fg = "@ANSI1@" },
+
+	# Fallback
+	{ if = "dir & hovered", text = "", fg = "@ACCENT@" },
+	{ if = "dir",           text = "", fg = "@ACCENT@" },
+	{ if = "exec",          text = "", fg = "@ANSI2@" },
+	{ if = "!dir",          text = "", fg = "@FG@" },
+]
+
+# : }}}

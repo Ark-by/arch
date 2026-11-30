@@ -248,3 +248,45 @@ rules = [
 ]
 
 # : }}}
+
+
+# : Icons {{{
+
+# Цвета иконок — из палитры, чтобы папки и спецпапки не оставались дефолтными.
+[icon]
+dirs = [
+	{ name = ".config",     text = "", fg = "#ffb86c" },
+	{ name = ".git",        text = "", fg = "#ff5555" },
+	{ name = ".github",     text = "", fg = "#bd93f9" },
+	{ name = ".npm",        text = "", fg = "#ff5555" },
+	{ name = "Desktop",     text = "", fg = "#8be9fd" },
+	{ name = "Development", text = "", fg = "#50fa7b" },
+	{ name = "Documents",   text = "", fg = "#8be9fd" },
+	{ name = "Downloads",   text = "", fg = "#50fa7b" },
+	{ name = "Library",     text = "", fg = "#f1fa8c" },
+	{ name = "Movies",      text = "", fg = "#ff79c6" },
+	{ name = "Music",       text = "", fg = "#ff79c6" },
+	{ name = "Pictures",    text = "", fg = "#8be9fd" },
+	{ name = "Public",      text = "", fg = "#f8f8f2" },
+	{ name = "Videos",      text = "", fg = "#ff79c6" },
+]
+
+conds = [
+	# Special files
+	{ if = "orphan", text = "", fg = "#ff5555" },
+	{ if = "link",   text = "", fg = "#7a86b8" },
+	{ if = "block",  text = "", fg = "#f1fa8c" },
+	{ if = "char",   text = "", fg = "#f1fa8c" },
+	{ if = "fifo",   text = "", fg = "#f1fa8c" },
+	{ if = "sock",   text = "", fg = "#f1fa8c" },
+	{ if = "sticky", text = "", fg = "#f1fa8c" },
+	{ if = "dummy",  text = "", fg = "#ff5555" },
+
+	# Fallback
+	{ if = "dir & hovered", text = "", fg = "#bd93f9" },
+	{ if = "dir",           text = "", fg = "#bd93f9" },
+	{ if = "exec",          text = "", fg = "#50fa7b" },
+	{ if = "!dir",          text = "", fg = "#f8f8f2" },
+]
+
+# : }}}
