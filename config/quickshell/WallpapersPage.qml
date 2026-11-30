@@ -23,6 +23,7 @@ Item {
     property string downloadingId: ""
     property string dlExt: "jpg"
     property var savedIds: ({})
+    property var diskRes: ({})           // fileName -> "3840x2160"
     property string pendingDelete: ""
     property bool showSources: false
 
@@ -120,6 +121,21 @@ Item {
         page.refreshSaved()
     }
 
+    // разрешение локальных обоев: identify (imagemagick) или file (base) как fallback
+    function measureDisk() {
+        if (folder.count === 0) {
+            page.diskRes = ({})
+            return
+        }
+        sizer.command = ["bash", "-c",
+            'for f in "$1"/*; do [ -f "$f" ] || continue; ' +
+            'sz=$(identify -format "%wx%h" "$f" 2>/dev/null); ' +
+            '[ -n "$sz" ] || sz=$(file -b "$f" | grep -oE "[0-9]+ ?x ?[0-9]+" | tail -1 | tr -d " "); ' +
+            'printf "%s\\t%s\\n" "$(basename "$f")" "$sz"; done',
+            "sh", page.wallDir]
+        sizer.running = true
+    }
+
     function applyWallpaper(path) {
         UiState.setWallpaper(path)
         page.status = "Applied: " + path.substring(path.lastIndexOf("/") + 1)
@@ -194,7 +210,10 @@ Item {
         showDirs: false
         sortField: FolderListModel.Time
         sortReversed: true
-        onCountChanged: page.refreshSaved()
+        onCountChanged: {
+            page.refreshSaved()
+            page.measureDisk()
+        }
     }
 
     // ---------- процессы ----------
@@ -216,6 +235,29 @@ Item {
             page.listing = false
             if (code !== 0 && page.status === "")
                 page.status = "Не удалось загрузить (" + code + ")"
+        }
+    }
+
+    Process {
+        id: sizer
+        property var cmd: []
+        command: cmd
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = ({})
+                const lines = ("" + this.text).split("\n")
+                for (let i = 0; i < lines.length; i++) {
+                    const l = lines[i]
+                    const t = l.indexOf("\t")
+                    if (t > 0) {
+                        const name = l.substring(0, t)
+                        const val = l.substring(t + 1).trim()
+                        if (val !== "")
+                            m[name] = val
+                    }
+                }
+                page.diskRes = m
+            }
         }
     }
 
@@ -262,7 +304,10 @@ Item {
         }
     }
 
-    Component.onCompleted: page.refreshSaved()
+    Component.onCompleted: {
+        page.refreshSaved()
+        page.measureDisk()
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -690,6 +735,7 @@ Item {
                 delegate: Item {
                     required property string filePath
                     required property url fileUrl
+                    required property string fileName
 
                     width: 186
                     height: 118
@@ -710,6 +756,26 @@ Item {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         clip: true
+                    }
+
+                    // разрешение
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.bottom: parent.bottom
+                        anchors.margins: 4
+                        visible: (page.diskRes[fileName] || "") !== ""
+                        width: resLabel.implicitWidth + 8
+                        height: 16
+                        radius: 4
+                        color: Qt.alpha(Theme.bg, 0.75)
+
+                        Text {
+                            id: resLabel
+                            anchors.centerIn: parent
+                            text: page.diskRes[fileName] || ""
+                            color: Theme.fg
+                            font.pixelSize: 9
+                        }
                     }
 
                     MouseArea {

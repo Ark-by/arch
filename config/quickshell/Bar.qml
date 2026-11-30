@@ -25,13 +25,6 @@ Variants {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
 
-            IconButton {                      // меню приложений (логотип Arch)
-                text: "\uf303"
-                baseColor: Theme.accent
-                hoverColor: Theme.fg
-                onClicked: UiState.toggle("launcher")
-            }
-
             Repeater {
                 model: Hyprland.workspaces.values
                 Rectangle {
@@ -46,6 +39,28 @@ Variants {
                     }
                     MouseArea { anchors.fill: parent; onClicked: modelData.activate() }
                 }
+            }
+
+            IconButton {                      // меню приложений (логотип Arch)
+                text: "\uf303"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: UiState.toggle("launcher")
+            }
+
+            IconButton {                      // Приложение (Kitty)
+                text: "\ue795"
+                font.pixelSize: 24
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["sh", "-c", "kitty"])
+            }
+
+            IconButton {                      // Приложение (Yazi)
+                text: "\uf4d3"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["sh", "-c", "kitty -e yazi"])
             }
 
             IconButton {                      // Приложение (Firefox)

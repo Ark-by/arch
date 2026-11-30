@@ -155,14 +155,14 @@ yazi_theme="$cfg/yazi/theme.toml"
 mkdir -p "$(dirname "$yazi_theme")"
 if [[ -f "$yazi_theme" ]] && grep -q '^\[flavor\]' "$yazi_theme"; then
   if grep -qE '^use[[:space:]]*=' "$yazi_theme"; then
-    sed -i -E "s|^use[[:space:]]*=.*|use = \"$YAZI_FLAVOR\"|" "$yazi_theme"
+    sed -i --follow-symlinks -E "s|^use[[:space:]]*=.*|use = \"$YAZI_FLAVOR\"|" "$yazi_theme"
   else
-    sed -i "/^\[flavor\]/a use = \"$YAZI_FLAVOR\"" "$yazi_theme"
+    sed -i --follow-symlinks "/^\[flavor\]/a use = \"$YAZI_FLAVOR\"" "$yazi_theme"
   fi
   if grep -qE '^dark[[:space:]]*=' "$yazi_theme"; then
-    sed -i -E "s|^dark[[:space:]]*=.*|dark = \"$YAZI_FLAVOR\"|" "$yazi_theme"
+    sed -i --follow-symlinks -E "s|^dark[[:space:]]*=.*|dark = \"$YAZI_FLAVOR\"|" "$yazi_theme"
   else
-    sed -i "/^\[flavor\]/a dark = \"$YAZI_FLAVOR\"" "$yazi_theme"
+    sed -i --follow-symlinks "/^\[flavor\]/a dark = \"$YAZI_FLAVOR\"" "$yazi_theme"
   fi
 else
   printf '\n[flavor]\nuse = "%s"\ndark = "%s"\n' "$YAZI_FLAVOR" "$YAZI_FLAVOR" >> "$yazi_theme"
@@ -204,11 +204,12 @@ zed_name="Ark $TITLE"
 zed_settings="$cfg/zed/settings.json"
 mkdir -p "$(dirname "$zed_settings")"
 if [[ -f "$zed_settings" ]] && grep -qE '"theme"[[:space:]]*:' "$zed_settings"; then
-  sed -i -E "s|(\"theme\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")|\1${zed_name}\2|" "$zed_settings"
+  sed -i --follow-symlinks -E "s|(\"theme\"[[:space:]]*:[[:space:]]*\")[^\"]*(\")|\1${zed_name}\2|" "$zed_settings"
 elif [[ -f "$zed_settings" ]]; then
   tmp="$(mktemp)"
   awk -v t="$zed_name" '{ print } !done && /\{/ { printf "  \"theme\": \"%s\",\n", t; done=1 }' "$zed_settings" > "$tmp"
-  mv "$tmp" "$zed_settings"
+  cat -- "$tmp" > "$zed_settings"
+  rm -f -- "$tmp"
 else
   printf '{\n  "theme": "%s"\n}\n' "$zed_name" > "$zed_settings"
 fi

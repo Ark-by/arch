@@ -110,9 +110,13 @@ PanelWindow {
     }
 
     Image {
+        id: preview
         anchors.fill: parent
         source: UiState.previewLocal !== "" ? "file://" + UiState.previewLocal : UiState.previewThumb
-        fillMode: Image.PreserveAspectCrop
+        fillMode: preview.status === Image.Ready
+                    && preview.implicitWidth < preview.implicitHeight
+                    ? Image.PreserveAspectFit
+                    : Image.PreserveAspectCrop
         asynchronous: true
         cache: true
         smooth: true

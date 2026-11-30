@@ -27,3 +27,7 @@
 /quickshell/Backup/
 /hypr/*backup*
 /hypr/*.bak-*
+
+# Runtime-файлы при симлинках из репозитория в ~/.config
+/config/fish/fish_variables
+/config/fish/fish_variables.*
