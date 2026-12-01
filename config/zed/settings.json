@@ -19,6 +19,7 @@
 //   },
 // }
 {
+  "cli_default_open_behavior": "existing_window",
   "cursor_shape": "bar",
   "ui_font_weight": 600.0,
   "accessible_mode": true,

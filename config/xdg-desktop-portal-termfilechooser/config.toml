@@ -1,0 +1,4 @@
+[filechooser]
+cmd = yazi
+default_dir = $HOME
+env = TERMINAL=kitty

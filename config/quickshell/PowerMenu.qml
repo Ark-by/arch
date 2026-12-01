@@ -8,7 +8,7 @@ PanelWindow {
     anchors { top: true; right: true }
     margins { top: 42; right: 8 }
     implicitWidth: 200
-    implicitHeight: 200
+    implicitHeight: 160
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -45,7 +45,7 @@ PanelWindow {
                 delegate: Rectangle {
                     required property var modelData
                     width: parent.width
-                    height: 38
+                    height: 32
                     radius: 8
                     color: ma.containsMouse ? Theme.surface : "transparent"
 
