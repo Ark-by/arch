@@ -26,7 +26,7 @@ done
 [[ -d "$SRC" ]] || { echo "link-dotfiles: нет $SRC" >&2; exit 1; }
 
 # каталоги, которые линкуем целиком
-DIRS=(kitty yazi zed themes quickshell hypr xdg-desktop-portal-termfilechooser)
+DIRS=(kitty yazi zed themes quickshell hypr xdg-desktop-portal-termfilechooser xdg-desktop-portal)
 
 # fish линкуем по частям: fish_variables и прочий runtime остаются в ~/.config/fish
 FISH_ITEMS=(config.fish functions conf.d)
