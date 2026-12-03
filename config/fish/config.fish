@@ -1,12 +1,18 @@
 # ~/.config/fish/config.fish — окружение ark
 
 if status is-interactive
-    # своё приветствие вместо стандартного
     set -g fish_greeting ""
-    if type -q fastfetch
-        fastfetch
+    if type -q randomfastfetchlogo
+        randomfastfetchlogo
     end
 end
+
+# if status is-interactive
+#     set -g fish_greeting ""
+#     if type -q orderfastfetchlogo
+#         orderfastfetchlogo
+#     end
+# end
 
 # редактор по умолчанию (Super+S в Hyprland открывает его же в kitty)
 set -gx EDITOR micro
