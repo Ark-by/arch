@@ -17,7 +17,8 @@ Item {
     property bool sortDesc: true
 
     function dateTs(s) {
-        const m = /^(\w{3}) (\d{1,2}) (\w{3}) (\d{4}) (\d{1,2}):(\d{2}):(\d{2}) (AM|PM)/.exec(s)
+        // Sat Nov 28 12:42:48 2026
+        const m = /^(\w{3}) (\w{3}) (\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4})/.exec(s)
         if (!m)
             return 0
 
@@ -25,21 +26,15 @@ Item {
             Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
             Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
         }
-        const mon = months[m[3]] !== undefined ? months[m[3]] : 0
-
-        let h = parseInt(m[5], 10)
-        if (m[8] === "PM" && h < 12)
-            h += 12
-        if (m[8] === "AM" && h === 12)
-            h = 0
+        const mon = months[m[2]] !== undefined ? months[m[2]] : 0
 
         return new Date(
-            parseInt(m[4], 10),
+            parseInt(m[7], 10),
             mon,
-            parseInt(m[2], 10),
-            h,
-            parseInt(m[6], 10),
-            parseInt(m[7], 10)
+            parseInt(m[3], 10),
+            parseInt(m[4], 10),
+            parseInt(m[5], 10),
+            parseInt(m[6], 10)
         ).getTime()
     }
 
