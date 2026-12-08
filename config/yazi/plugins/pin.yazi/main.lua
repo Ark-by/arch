@@ -5,8 +5,6 @@
 
 local M = {}
 
-ya.err("[pin] module loaded")
-
 local HOME = os.getenv("HOME") or ""
 local FILE = HOME .. "/.config/yazi/pinned.lua"
 
@@ -64,10 +62,8 @@ local function save(list)
 end
 
 function M:entry()
-	ya.err("[pin] entry")
 	local cwd = tostring(cx.active.current.cwd)
 	local target = shorten(cwd)
-	ya.err("[pin] cwd", cwd, target)
 	local list = read_list()
 
 	local idx
@@ -88,7 +84,6 @@ function M:entry()
 	end
 
 	save(list)
-	ya.err("[pin] saved", FILE, #list)
 	if Pinned then
 		Pinned.bookmarks = list
 	end
