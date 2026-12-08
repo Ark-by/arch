@@ -62,8 +62,10 @@ local function save(list)
 end
 
 function M:entry()
+	ya.err("[pin] entry")
 	local cwd = tostring(cx.active.current.cwd)
 	local target = shorten(cwd)
+	ya.err("[pin] cwd", cwd, target)
 	local list = load()
 
 	local idx
@@ -84,6 +86,7 @@ function M:entry()
 	end
 
 	save(list)
+	ya.err("[pin] saved", FILE, #list)
 	if Pinned then
 		Pinned.bookmarks = list
 	end
