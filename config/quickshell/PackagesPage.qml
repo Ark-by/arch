@@ -14,19 +14,50 @@ Item {
     property string status: ""
     property bool loading: false
     property string pendingDelete: ""
+    property bool sortDesc: true
+
+    function dateTs(s) {
+        const m = /^(\w{3}) (\d{1,2}) (\w{3}) (\d{4}) (\d{1,2}):(\d{2}):(\d{2}) (AM|PM)/.exec(s)
+        if (!m)
+            return 0
+
+        const months = {
+            Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
+            Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11
+        }
+        const mon = months[m[3]] !== undefined ? months[m[3]] : 0
+
+        let h = parseInt(m[5], 10)
+        if (m[8] === "PM" && h < 12)
+            h += 12
+        if (m[8] === "AM" && h === 12)
+            h = 0
+
+        return new Date(
+            parseInt(m[4], 10),
+            mon,
+            parseInt(m[2], 10),
+            h,
+            parseInt(m[6], 10),
+            parseInt(m[7], 10)
+        ).getTime()
+    }
 
     function applyFilter() {
         const q = page.query.trim().toLowerCase()
+        let out
+
         if (q === "") {
-            page.visibleItems = page.items
-            return
+            out = page.items.slice()
+        } else {
+            out = []
+            for (const it of page.items) {
+                if (it.name.toLowerCase().includes(q) || it.repo.toLowerCase().includes(q))
+                    out.push(it)
+            }
         }
 
-        const out = []
-        for (const it of page.items) {
-            if (it.name.toLowerCase().includes(q) || it.repo.toLowerCase().includes(q))
-                out.push(it)
-        }
+        out.sort((a, b) => page.sortDesc ? b.ts - a.ts : a.ts - b.ts)
         page.visibleItems = out
     }
 
@@ -45,7 +76,8 @@ Item {
                     version: p[1],
                     repo: p[2] === "local" ? "AUR" : p[2],
                     size: p[3],
-                    date: p[4]
+                    date: p[4],
+                    ts: page.dateTs(p[4])
                 })
             }
         }
@@ -139,6 +171,33 @@ Item {
                 color: Theme.muted
                 font.pixelSize: 11
                 elide: Text.ElideRight
+            }
+
+            Rectangle {
+                width: 92
+                height: 30
+                radius: 8
+                color: sortMouse.containsMouse ? Qt.alpha(Theme.accent, 0.25) : Qt.alpha(Theme.surface, 0.5)
+                border.color: Theme.border
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: page.sortDesc ? "Дата ↓" : "Дата ↑"
+                    color: Theme.fg
+                    font.pixelSize: 11
+                }
+
+                MouseArea {
+                    id: sortMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        page.sortDesc = !page.sortDesc
+                        page.applyFilter()
+                    }
+                }
             }
 
             Rectangle {
