@@ -177,3 +177,133 @@ function Current:click(event, up)
         Entity:new(file):click(event, up)
     end
 end
+
+
+-- =========================================================
+-- Закреплённые папки в левой панели (Pinned)
+-- =========================================================
+
+Pinned = { _id = "pinned" }
+
+Pinned.default_bookmarks = {
+    { label = "dotfiles",  path = "~/dotfiles" },
+    { label = "config",    path = "~/.config" },
+    { label = "Pictures",  path = "~/Pictures" },
+    { label = "Downloads", path = "~/Downloads" },
+    { label = "Documents", path = "~/Documents" },
+}
+
+local function pinned_load()
+    local path = (os.getenv("HOME") or "") .. "/.config/yazi/pinned.lua"
+    local f = io.open(path, "r")
+    if not f then
+        return Pinned.default_bookmarks
+    end
+
+    local src = f:read("*a")
+    f:close()
+
+    local chunk = load(src, "@" .. path)
+    if not chunk then
+        return Pinned.default_bookmarks
+    end
+
+    local ok, list = pcall(chunk)
+    if ok and type(list) == "table" then
+        return list
+    end
+    return Pinned.default_bookmarks
+end
+
+local function pinned_expand(p)
+    return (p:gsub("^~", os.getenv("HOME") or ""))
+end
+
+function Pinned:new(area, tab)
+    Pinned.bookmarks = Pinned.bookmarks or pinned_load()
+
+    return setmetatable({
+        _area = area,
+        _tab = tab,
+    }, { __index = self })
+end
+
+function Pinned:reflow() return { self } end
+
+function Pinned:redraw()
+    local lines = {
+        ui.Line(string.rep("─", self._area.w)):style(th.mgr.border_style),
+    }
+
+    local icon = string.char(0xEE, 0x97, 0xBF) -- U+E5FF, папка Nerd Font
+
+    for _, p in ipairs(Pinned.bookmarks) do
+        local line = ui.Line {
+            ui.Span(" "),
+            ui.Span(icon):style(th.mgr.cwd),
+            ui.Span(" " .. p.label):style(th.mgr.cwd),
+        }
+        line:truncate { max = self._area.w, ellipsis = "…" }
+        lines[#lines + 1] = line
+    end
+
+    return { ui.Text(lines):area(self._area) }
+end
+
+function Pinned:click(event, up)
+    local row = event.y - self._area.y
+
+    if not event.is_left or not up then
+        return
+    end
+
+    if row >= 1 and row <= #Pinned.bookmarks then
+        ya.emit("cd", { target = pinned_expand(Pinned.bookmarks[row].path) })
+    end
+end
+
+function Pinned:scroll(event, step) end
+
+function Pinned:touch(event, step) end
+
+-- Делим левую колонку Tab: Parent сверху, Pinned снизу
+local tab_build = Tab.build
+function Tab:build()
+    tab_build(self)
+
+    for _, c in ipairs(self._children) do
+        if c._id == "parent" then
+            local left = c._area
+            if left.h >= 10 then
+                local top_h = math.floor(left.h / 2)
+                c._area = ui.Rect { x = left.x, y = left.y, w = left.w, h = top_h }
+                local bot = ui.Rect {
+                    x = left.x,
+                    y = left.y + top_h,
+                    w = left.w,
+                    h = left.h - top_h,
+                }
+                table.insert(self._children, 2, Pinned:new(bot, self._tab))
+            end
+            break
+        end
+    end
+end
+
+-- Клики по Pinned: child_at не всегда отдаёт событие компоненту
+local root_click = Root.click
+function Root:click(event, up)
+    if not up and event.is_left and tostring(cx.layer) == "mgr" then
+        for _, c in ipairs(self:reflow()) do
+            if c._id == "pinned" then
+                local a = c._area
+                if event.x >= a.x and event.x < a.x + a.w and event.y >= a.y and event.y < a.y + a.h then
+                    return c:click(event, up)
+                end
+                break
+            end
+        end
+    end
+
+    return root_click(self, event, up)
+end
