@@ -4,6 +4,11 @@ run  = "plugin smart-enter"
 desc = "Войти в папку или открыть файл"
 
 [[mgr.prepend_keymap]]
+on   = [ "<C-p>" ]
+run  = "plugin pin"
+desc = "Закрепить/открепить папку"
+
+[[mgr.prepend_keymap]]
 on   = [ "~" ]
 run  = "help"
 desc = "Справка по клавишам"
