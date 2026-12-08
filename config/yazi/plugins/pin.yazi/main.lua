@@ -5,6 +5,8 @@
 
 local M = {}
 
+ya.err("[pin] module loaded")
+
 local HOME = os.getenv("HOME") or ""
 local FILE = HOME .. "/.config/yazi/pinned.lua"
 
