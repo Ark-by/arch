@@ -1,6 +1,8 @@
 -- pin.yazi — закрепить/открепить текущую папку
 -- Список хранится в ~/.config/yazi/pinned.lua и читается компонентом Pinned.
 
+--- @sync entry
+
 local M = {}
 
 local HOME = os.getenv("HOME") or ""
