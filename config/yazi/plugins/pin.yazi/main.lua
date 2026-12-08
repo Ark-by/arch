@@ -18,7 +18,7 @@ local function shorten(p)
 	return p
 end
 
-local function load()
+local function read_list()
 	local f = io.open(FILE, "r")
 	if f then
 		local src = f:read("*a")
@@ -68,7 +68,7 @@ function M:entry()
 	local cwd = tostring(cx.active.current.cwd)
 	local target = shorten(cwd)
 	ya.err("[pin] cwd", cwd, target)
-	local list = load()
+	local list = read_list()
 
 	local idx
 	for i, e in ipairs(list) do
