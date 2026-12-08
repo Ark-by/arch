@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// Настройки: Темы и Обои. Открывается по Super+T / Super+W или шестерёнкой в баре.
+// Настройки: Темы, Обои и Пакеты. Открывается по Super+T / Super+W или шестерёнкой в баре.
 PanelWindow {
     id: win
 
@@ -21,7 +21,8 @@ PanelWindow {
 
     readonly property var pages: [
         { id: "themes", name: "Themes", icon: "\uf1fc", source: "ThemesPage.qml" },
-        { id: "wallpapers", name: "Wallpapers", icon: "\uf03e", source: "WallpapersPage.qml" }
+        { id: "wallpapers", name: "Wallpapers", icon: "\uf03e", source: "WallpapersPage.qml" },
+        { id: "packages", name: "Packages", icon: "\uf1b2", source: "PackagesPage.qml" }
     ]
 
     property int currentPage: 0
@@ -74,7 +75,7 @@ PanelWindow {
             spacing: 12
 
             Text {
-                text: "Themes & Wallpapers"
+                text: "Settings"
                 color: Theme.fg
                 font.pixelSize: 20
                 font.bold: true
