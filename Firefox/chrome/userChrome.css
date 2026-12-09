@@ -1,10 +1,10 @@
 /* ==========================================================================
    Stillfox: a quiet Firefox, inspired by Linear and Apple Notes.
-   Built and tested for Firefox 159, with tabs on the left or on top.
+   Built for Firefox 159+ (current build: 161), with tabs on the left or on top.
 
    Colour comes from whatever the theme or Adaptive Tab Bar Colour provides.
-   Every surface here is a mix of the current text colour, so nothing is
-   hard-coded and the whole frame follows the site you are on.
+   Most surfaces are mixed from the current text colour; the window-control
+   close colours below are intentionally fixed for readability.
 
    Inter is by The Inter Project Authors, under the SIL Open Font License 1.1.
    ========================================================================== */

@@ -45,6 +45,7 @@ Item {
     property var confirmList: []
     property bool confirmLoading: false
     property string confirmError: ""
+    property string deleteError: ""
     property string dryRunFor: ""
 
     function dateTs(s) {
@@ -192,6 +193,7 @@ Item {
         page.confirmName = name
         page.confirmList = []
         page.confirmError = ""
+        page.deleteError = ""
         page.confirmLoading = true
         page.dryRunFor = name
 
@@ -208,13 +210,13 @@ Item {
             return
 
         page.deleting = true
+        page.deleteError = ""
         page.status = "Удаление: " + page.confirmName
 
+        // pkexec: пароль спрашивает polkit-агент, отдельный терминал не нужен.
         removeProc.command = [
-            "kitty", "-e", "bash", "-c",
-            "sudo pacman -Rns \"$1\"; rc=$?; " +
-            "if [ $rc -ne 0 ]; then echo; read -n 1 -s -r -p 'Enter…'; fi; exit $rc",
-            "sh", page.confirmName
+            "/usr/bin/pkexec", "/usr/bin/pacman",
+            "-Rns", "--noconfirm", page.confirmName
         ]
         removeProc.running = true
     }
@@ -288,10 +290,28 @@ Item {
         id: removeProc
         command: ["true"]
 
-        onExited: {
+        stderr: StdioCollector {
+            onStreamFinished: {
+                const t = ("" + this.text).trim()
+                if (t !== "")
+                    page.deleteError = t
+            }
+        }
+
+        onExited: (code) => {
             page.deleting = false
+
+            if (code !== 0) {
+                if (page.deleteError === "")
+                    page.deleteError = "pkexec/pacman завершился с кодом " + code
+                page.status = "Ошибка удаления: " + page.confirmName
+                return
+            }
+
             page.confirmName = ""
             page.confirmList = []
+            page.confirmError = ""
+            page.deleteError = ""
             page.confirmLoading = false
             page.dryRunFor = ""
             page.refresh()
@@ -558,14 +578,18 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: page.confirmLoading
-                        ? "Считаю зависимости…"
-                        : (page.confirmList.length > 0
-                            ? "Будет удалено " + page.confirmList.length + " пакетов:"
-                            : (page.confirmError !== ""
-                                ? page.confirmError
-                                : "Список удаления пуст"))
-                    color: page.confirmError !== "" ? Theme.error : Theme.muted
+                    text: page.deleting
+                        ? "Удаляю… pkexec запросит пароль"
+                        : (page.confirmLoading
+                            ? "Считаю зависимости…"
+                            : (page.deleteError !== ""
+                                ? page.deleteError
+                                : (page.confirmList.length > 0
+                                    ? "Будет удалено " + page.confirmList.length + " пакетов:"
+                                    : (page.confirmError !== ""
+                                        ? page.confirmError
+                                        : "Список удаления пуст"))))
+                    color: (page.deleteError !== "" || page.confirmError !== "") ? Theme.error : Theme.muted
                     font.pixelSize: 11
                     wrapMode: Text.Wrap
                 }

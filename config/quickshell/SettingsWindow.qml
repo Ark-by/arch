@@ -1,23 +1,18 @@
 import QtQuick
 import Quickshell
-import Quickshell.Wayland
 
-// Настройки: Темы, Обои и Пакеты. Открывается по Super+T / Super+W или шестерёнкой в баре.
-PanelWindow {
+// Настройки: Темы, Обои и Пакеты. Обычное окно, не layer-shell.
+// Открывается по Super+T / Super+W / Super+S или шестерёнкой в баре.
+FloatingWindow {
     id: win
 
     visible: UiState.panel === "settings"
+    title: "Settings"
+    implicitWidth: 900
+    implicitHeight: 620
     color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "qs-settings"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
+
+    onClosed: win.close()
 
     readonly property var pages: [
         { id: "themes", name: "Themes", icon: "\uf1fc", source: "ThemesPage.qml" },
@@ -32,7 +27,7 @@ PanelWindow {
         UiState.panel = "settings"
     }
 
-    // Super+T / Super+W: открыть страницу, повторное нажатие — закрыть
+    // Super+T / Super+W переключают страницу; Super+S открывает/закрывает окно.
     function togglePage(index) {
         if (UiState.panel === "settings" && currentPage === index) {
             UiState.panel = ""
@@ -47,17 +42,9 @@ PanelWindow {
         UiState.panel = ""
     }
 
-    MouseArea {
-        anchors.fill: parent
-        onClicked: win.close()
-    }
-
     Rectangle {
         id: panel
-        width: 900
-        height: 620
-        anchors.centerIn: parent
-        radius: 16
+        anchors.fill: parent
         color: Qt.alpha(Theme.bg, 0.92)
         border.color: Theme.accent
         border.width: 1
@@ -75,6 +62,7 @@ PanelWindow {
             spacing: 12
 
             Text {
+                width: parent.width - 28
                 text: "Settings"
                 color: Theme.fg
                 font.pixelSize: 20
@@ -160,6 +148,25 @@ PanelWindow {
                     }
                 }
             }
+        }
+    }
+
+    Text {
+        id: closeButton
+        anchors.top: panel.top
+        anchors.right: panel.right
+        anchors.margins: 14
+        text: "✕"
+        color: closeMouse.containsMouse ? Theme.error : Theme.muted
+        font.pixelSize: 16
+        z: 2
+
+        MouseArea {
+            id: closeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: win.close()
         }
     }
 }

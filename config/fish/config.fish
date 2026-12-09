@@ -14,7 +14,7 @@ end
 #     end
 # end
 
-# редактор по умолчанию (Super+S в Hyprland открывает его же в kitty)
+# редактор для терминальных программ; Super+Z в Hyprland запускает ttt
 set -gx EDITOR micro
 set -gx VISUAL micro
 set -gx PAGER less

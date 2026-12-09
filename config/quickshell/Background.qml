@@ -16,7 +16,7 @@ Variants {
         Image {
             anchors.fill: parent
             source: UiState.wallpaper ? "file://" + UiState.wallpaper : ""
-            // декодируем сразу под ширину экрана: 4K-файл не тратит память и время
+            // декодируем в ширину экрана, чтобы не держать 4K-текстуру целиком
             sourceSize.width: Math.round(parent.width)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

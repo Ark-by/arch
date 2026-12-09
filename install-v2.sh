@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  install.sh v3 — восстановление окружения Ark-by после переустановки Arch
+#  install-v2.sh — восстановление окружения Ark-by после переустановки Arch
 #
 #  Что делает:
 #    1. ставит пакеты из packages.txt и AUR-пакеты из aur.txt;
@@ -15,7 +15,7 @@
 #         extras/udev/*.rules           -> /etc/udev/rules.d/    (sudo, если есть)
 #    6. включает greetd + hyprlogin как экран входа (vt1);
 #    7. проверяет shell (fish), fastfetch, команды Hyprland;
-#    8. убирает base-devel, сирот и кэш пакетов;
+#    8. убирает сборочные пакеты, сирот и кэш пакетов;
 #    9. печатает отчёт: сделано / предупреждения / требует рук.
 #
 #  Запуск: из корня репозитория, обычным пользователем (не root).
@@ -78,14 +78,15 @@ usage() {
 Использование: ./install-v2.sh [опции]
 
   --dry-run        показать план, ничего не изменяя
-  --yes            не задавать вопросов (включает greetd без спроса)
+  --yes            не задавать вопросов
   --no-packages    не ставить пакеты из packages.txt
   --no-aur         не ставить AUR-пакеты из aur.txt
   --no-config      не восстанавливать config/ в ~/.config
   --no-extras      не разворачивать extras/
-  --no-ly          не настраивать менеджер входа (greetd + hyprlogin)
+  --no-greeter     не настраивать менеджер входа (greetd + hyprlogin)
+  --no-ly          устаревший синоним --no-greeter
   --no-rustdesk    не настраивать RustDesk (uinput, портал)
-  --no-cleanup     не убирать base-devel, сирот и кэш пакетов
+  --no-cleanup     не убирать сборочные пакеты, сирот и кэш пакетов
   -h, --help       эта справка
 
 Запускать обычным пользователем, не через sudo.
@@ -101,7 +102,7 @@ while (($#)); do
         --no-aur)      DO_AUR=0 ;;
         --no-config)   DO_CONFIG=0 ;;
         --no-extras)   DO_EXTRAS=0 ;;
-        --no-ly)       DO_GREETER=0 ;;
+        --no-greeter|--no-ly) DO_GREETER=0 ;;
         --no-rustdesk) DO_RUSTDESK=0 ;;
         --no-cleanup)  DO_CLEANUP=0 ;;
         -h|--help)     usage; exit 0 ;;
@@ -154,11 +155,10 @@ for p in "${PKG_LIST[@]}"; do
     NATIVE_REQUESTED+=("$p")
 done
 
-# Нужны конфигам и приложениям, но отсутствовали в packages.txt:
-#   playerctl — keybinds.lua;
+# Дополняем список тем, чего может не быть в старых packages.txt:
 #   xdg-user-dirs — ~/Documents, иначе RustDesk ругается на документы;
 #   xdg-desktop-portal — фронтенд порталов (rustdesk-bin его НЕ тянет).
-NATIVE_REQUESTED+=(playerctl xdg-user-dirs xdg-desktop-portal)
+NATIVE_REQUESTED+=(xdg-user-dirs xdg-desktop-portal)
 
 AUR_TO_INSTALL=()
 for p in "${AUR_LIST_RAW[@]}"; do
@@ -352,7 +352,7 @@ restore_extras() {
             ok "Восстановлен ~/.local/bin/$base"
         done
     else
-        manual "extras/local-bin пуст — скрипт скачивания обоев не восстановлен."
+        manual "extras/local-bin пуст — set-theme и wallhaven-list.sh не восстановлены."
     fi
 
     # 4.2 dotfiles в корне extras/ (например .bashrc, .bash_profile)
@@ -368,7 +368,7 @@ restore_extras() {
         ok "Восстановлен ~/$base"
     done
 
-    # 4.4 /etc/** (greetd, hyprlogin, udev-правила и прочее)
+    # 4.3 /etc/** (greetd, hyprlogin, udev-правила и прочее)
     if [[ -d "$EXTRAS_DIR/etc" ]]; then
         local rel target
         while IFS= read -r -d '' f; do
@@ -387,7 +387,7 @@ restore_extras() {
         manual "extras/etc отсутствует — greetd/hyprlogin и udev-правила не установлены."
     fi
 
-    # 4.5 ~/Programs
+    # 4.4 ~/Programs
     if [[ -d "$EXTRAS_DIR/Programs" ]] && compgen -G "$EXTRAS_DIR/Programs/*" > /dev/null; then
         mkdir -p "$HOME/Programs"
         local d
@@ -404,7 +404,7 @@ restore_extras() {
         info "extras/Programs нет — пропуск."
     fi
 
-    # 4.5b обои -> ~/Pictures/Wallpapers (оттуда их берёт WallpaperPicker)
+    # 4.4b обои -> ~/Pictures/Wallpapers (оттуда их берёт WallpapersPage)
     if [[ -d "$EXTRAS_DIR/Wallpapers" ]] && compgen -G "$EXTRAS_DIR/Wallpapers/*" > /dev/null; then
         mkdir -p "$HOME/Pictures/Wallpapers"
         local wp
@@ -416,7 +416,7 @@ restore_extras() {
         warned "extras/Wallpapers пуст — обоев по умолчанию не будет."
     fi
 
-    # 4.6 ~/ из extras/home — обои и прочие файлы
+    # 4.5 ~/ из extras/home — обои и прочие файлы
     if [[ -d "$EXTRAS_DIR/home" ]]; then
         local home_src="$EXTRAS_DIR/home/$USER"
         if [[ ! -d "$home_src" ]]; then
@@ -435,7 +435,7 @@ restore_extras() {
         fi
     fi
 
-    # 4.7 обои по умолчанию, если wallpaper.txt пуст
+    # 4.6 обои по умолчанию, если wallpaper.txt пуст
     mkdir -p "$HOME/Pictures/Wallpapers"
     WALLPAPER_FILE="$HOME/.config/quickshell/wallpaper.txt"
     if [[ -f "$WALLPAPER_FILE" && -z "$(tr -d '\r\n' < "$WALLPAPER_FILE")" ]]; then
@@ -510,7 +510,8 @@ fi
 #    • /dev/uinput — эмуляция ввода при удалённом управлении;
 #    • XDG_CURRENT_DESKTOP=Hyprland — иначе портал не выберет бэкенд.
 #  Пакет rustdesk-bin эти зависимости НЕ приносит: только gtk3, xdotool,
-#  libxcb, libxfixes, libpulse, libva, libvdpau, pam и gst-plugin-pipewire.
+#  libxcb, libxfixes, libpulse, libva, libvdpau, pam, gst-plugins-base
+#  и gst-plugin-pipewire.
 setup_rustdesk() {
     if ! command -v rustdesk >/dev/null 2>&1; then
         manual "rustdesk не установлен — проверьте AUR-пакет rustdesk-bin."
@@ -614,8 +615,9 @@ check_cmd() {
 }
 
 check_cmd hyprland      "пакет hyprland"
-check_cmd qs            "пакет quickshell (Super+R/W/T/A)"
-check_cmd micro         "пакет micro (Super+S)"
+check_cmd qs            "пакет quickshell (Super+R/W/T/S/A)"
+check_cmd ttt           "редактор Super+Z (AUR ttt-bin)"
+check_cmd micro         "EDITOR/VISUAL в fish (опционально)"
 check_cmd playerctl     "мультимедиа-клавиши"
 check_cmd uwsm          "сессия Hyprland через UWSM"
 check_cmd fastfetch     "пакет fastfetch (приветствие в терминале)"
@@ -760,45 +762,45 @@ printf '\n\033[1;31mТребует рук: %d\033[0m\n' "${#REPORT_MANUAL[@]}"
 
 [[ -n "$BACKUP_DIR" ]] && printf '\n\033[1mБэкап прежних конфигов:\033[0m %s\n' "$BACKUP_DIR"
 
+section "Что сделать после установки"
+
 cat <<'NEXT'
+  1. Если в блоке «Требует рук» выше есть пункты — выполните их до перезагрузки.
+  2. Перезагрузитесь.
+  3. На экране hyprlogin выберите сессию Hyprland и войдите.
+  4. Откройте терминал — должен появиться fastfetch.
+     Если его нет, проверьте, что login shell — fish.
 
-Дальше:
-  1. Перезагрузитесь.
-  2. На экране hyprlogin выберите сессию Hyprland и войдите.
-  3. Откройте терминал — должен появиться fastfetch.
-  4. Панель: qs (если не запущена). Обои: Super+W. Темы: Super+T.
-  5. Редактор: Super+S или micro <файл>. Оболочка: fish, приветствие — fastfetch.
+  5. Горячие клавиши панели:
+       Super+R — приложения
+       Super+W — обои
+       Super+T — темы
+       Super+S — настройки
+       Super+A — справка по клавишам
 
-Если hyprlogin не запустится — Ctrl+Alt+F3 (или F6) даёт резервную консоль,
-там можно отключить экран входа: sudo systemctl disable greetd.service
+  6. Редактор: Super+Z запускает ttt в kitty.
+     Если ttt не установлен: yay -S ttt-bin.
+
+  7. Firewall: проверьте `sudo ufw status`.
+     Если inactive — включите: sudo ufw enable.
+
+Если hyprlogin не запустится, переключитесь на консоль
+Ctrl+Alt+F3 (или F6) и отключите экран входа:
+
+    sudo systemctl disable greetd.service
 
 RustDesk:
-  • первый вход в систему после установки — нужен, чтобы заработала группа input;
-  • при первом подключении RustDesk спросит разрешение на захват экрана (портал);
-  • если картинка есть, а мышь/клавиатура не работают — проверьте:
-        ls -l /dev/uinput          (должно быть crw-rw---- root input)
-        id -nG | grep input
-  • управление этим ПК по Wayland всё равно ограничено порталом:
-    показ экрана работает надёжно, ввод — как повезёт с версией RustDesk.
+  • первый вход в систему нужен, чтобы применилась группа input;
+  • при первом подключении разрешите захват экрана (портал);
+  • проверка: ls -l /dev/uinput и id -nG | grep input;
+  • на Wayland стабильность ввода зависит от версии RustDesk.
 
-Альтернатива без DM — в ~/.config/fish/config.fish:
+Если хотите запускать Hyprland без greetd, добавьте в
+~/.config/fish/config.fish:
 
     if status is-login; and test -z "$WAYLAND_DISPLAY"; and test (tty) = /dev/tty1
         if uwsm check may-start >/dev/null 2>&1
             exec uwsm start hyprland.desktop
         end
     end
-
-UFW установлен, но НЕ включён: sudo ufw enable
-
-# ─── очистка старых пакетов ──────────────────────────────────────────────────
-# Если система ставилась по прежней версии репозитория, после первого входа
-# можно убрать лишнее (в packages.txt этих пакетов уже нет):
-#
-#   sudo pacman -Rns yay-debug ly polkit-kde-agent wofi xf86-video-nouveau qt5-wayland dolphin htop vim smartmontools grim slurp usbutils openssh
-#   sudo pacman -Rns zed zsh zsh-autosuggestions zsh-syntax-highlighting nano
-#   sudo pacman -Rns $(pacman -Qdtq)
-#
-# Вторая команда убирает сирот после первой. Если она ругнётся на пустой
-# список — сирот нет, всё уже чисто.
 NEXT

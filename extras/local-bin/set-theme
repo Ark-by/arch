@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # set-theme — одна палитра из ~/.config/themes/<name>.json на все компоненты:
-#   quickshell, kitty, fish, hyprland, yazi, zed (+ fastfetch через ANSI)
+#   quickshell, kitty, fish, hyprland, hyprtoolkit, yazi, zed,
+#   hyprlogin, micro (+ fastfetch через ANSI)
 #
 # Шаблоны: ~/.config/themes/templates/{flavor.toml.tpl,tmtheme.xml.tpl,
-#          zed-theme.json.tpl,fish.theme.fish.tpl}
+#          zed-theme.json.tpl,fish.theme.fish.tpl,hyprlogin.conf.tpl,
+#          micro.micro.tpl,hyprtoolkit.conf.tpl}
 # Переменные: ZED_ALPHA (по умолчанию cc = 80%), YAZI_FLAVOR (по умолчанию ark),
 #             MICRO_SCHEME (по умолчанию ark)
 set -euo pipefail
@@ -54,6 +56,7 @@ load_palette() {
   ELEVATED=$(pick    "$(opt elevated)"    "$BG")
   BG2=$(pick         "$(opt bg2)"         "$SURFACE")
   BG3=$(pick         "$(opt bg3)"         "$SURFACE")
+  BG28=${BG2#\#}
   MUTED2=$(pick      "$(opt muted2)"      "$MUTED")
   CURSOR=$(pick      "$(opt cursor)"       "$ACCENT")
   SEL_BG=$(pick      "$(opt selection)"    "$ACCENT")
@@ -95,6 +98,7 @@ render() {
     -e "s|@HIGHLIGHT@|$HIGHLIGHT|g"
     -e "s|@ELEVATED@|$ELEVATED|g"
     -e "s|@BG2@|$BG2|g"
+    -e "s|@BG28@|$BG28|g"
     -e "s|@BG3@|$BG3|g"
     -e "s|@BG8@|$BG8|g"
     -e "s|@SURFACE8@|$SURFACE8|g"
@@ -145,6 +149,9 @@ return {
 }
 EOF
 command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true
+
+# ---------- 4.5 hyprtoolkit (polkit, hyprlauncher и другие) ----------
+render "$tpl/hyprtoolkit.conf.tpl" "$cfg/hypr/hyprtoolkit.conf"
 
 # ---------- 5. yazi (флейвор + tmTheme + указатель в theme.toml) ----------
 mkdir -p "$cfg/yazi/flavors/$YAZI_FLAVOR.yazi"
@@ -219,6 +226,7 @@ echo "  quickshell  — live (theme.json)"
 echo "  kitty       — live (SIGUSR1)"
 echo "  fish        — новые сессии (conf.d/ark-theme.fish)"
 echo "  hyprland    — live (hyprctl reload)"
+echo "  hyprtoolkit — следующий диалог (polkit/launcher)"
 echo "  yazi        — перезапусти yazi (flavor ark)"
 echo "  zed         — live (\"$zed_name\")"
 echo "  micro       — перезапусти micro (:reload)"

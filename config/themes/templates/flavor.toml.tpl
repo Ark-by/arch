@@ -10,9 +10,10 @@
 #   операторы     -> OPERATOR        (syntax.operator)
 #   ошибки        -> ANSI1           (syntax.tag)
 #
-# Секции app.overall, indicator.padding, icon — намеренно не заданы:
+# Секции app.overall и indicator.padding — намеренно не заданы:
 #   app.overall перекрасил бы фон терминала и убил прозрачность,
-#   indicator.padding — символы, icon — цвета Nerd Font.
+#   indicator.padding — символы.
+# Секция icon задаётся ниже, чтобы папки и спецфайлы не были дефолтными.
 
 # : Manager {{{
 

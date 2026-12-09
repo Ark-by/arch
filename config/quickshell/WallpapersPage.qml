@@ -4,7 +4,7 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 
-// Обои: «В сети» (миниатюры Wallhaven, ничего не качаем) и «На диске» (~/Pictures/Wallpapers).
+// Обои: «В сети» (миниатюры Wallhaven; полные обои не качаются) и «На диске» (~/Pictures/Wallpapers).
 // Клик по сетевой плитке — полноэкранное превью (WallpaperPreview.qml).
 // ⤓ на плитке — скачать сразу в ~/Pictures/Wallpapers и применить.
 Item {
