@@ -34,7 +34,9 @@ PanelWindow {
     ScriptModel {
         id: apps
         values: DesktopEntries.applications.values
-            .filter(a => a.name.toLowerCase().includes(search.text.toLowerCase()))
+            .filter(a => !a.noDisplay
+                && a.name !== ""
+                && a.name.toLowerCase().includes(search.text.toLowerCase()))
             .sort((a, b) => a.name.localeCompare(b.name))
     }
 
