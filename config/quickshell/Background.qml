@@ -18,7 +18,7 @@ Variants {
             source: UiState.wallpaper ? "file://" + UiState.wallpaper : ""
             // декодируем в ширину экрана, чтобы не держать 4K-текстуру целиком
             sourceSize.width: Math.round(parent.width)
-            fillMode: Image.PreserveAspectCrop
+            fillMode: Image.PreserveAspectFit
             asynchronous: true
             cache: true
             smooth: true
