@@ -3,6 +3,7 @@ amd-ucode
 base
 base-devel
 btrfs-progs
+brightnessctl
 curl
 dunst
 efibootmgr
@@ -20,11 +21,14 @@ kitty
 libpulse
 linux
 linux-firmware
+ly
 mesa
 mkinitcpio
 nano
+nodejs
 noto-fonts
 noto-fonts-emoji
+npm
 nvidia-open
 nvidia-utils
 pipewire

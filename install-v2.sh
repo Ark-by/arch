@@ -177,7 +177,7 @@ info "Пакетов из репозиториев: ${#NATIVE_REQUESTED[@]}"
 (( DO_AUR ))    && info "AUR-пакетов: ${#AUR_TO_INSTALL[@]}"
 (( DO_CONFIG )) && info "Конфиги: $CONFIG_SOURCE -> $HOME/.config"
 (( DO_EXTRAS )) && { [[ -d "$EXTRAS_DIR" ]] && info "extras/: найдена" || info "extras/: отсутствует"; }
-(( DO_GREETER )) && info "Менеджер входа: greetd + hyprlogin (vt1)"
+(( DO_GREETER )) && info "Менеджер входа: ly (если установлен) или greetd + hyprlogin (vt1)"
 
 if (( DRY_RUN )); then
     section "Пакеты из репозиториев"
@@ -456,9 +456,68 @@ if (( DO_EXTRAS )); then
 fi
 
 # =============================================================================
-# 5. Менеджер входа: greetd + hyprlogin
+# 4.9 DeepSeek Harness (dsh web)
+# =============================================================================
+setup_dsh() {
+    section "DeepSeek Harness (dsh web)"
+
+    if ! command -v node >/dev/null 2>&1; then
+        manual "nodejs не установлен — dsh web не заработает: sudo pacman -S nodejs npm"
+        return 0
+    fi
+
+    if node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit((a>24||(a===24&&b>=9))?0:1)'; then
+        ok "Node.js $(node -p 'process.versions.node') подходит (нужно >= 24.9)."
+    else
+        manual "Node.js $(node -p 'process.versions.node') старше 24.9 — dsh может не установиться (нужен свежий nodejs или fnm)."
+        return 0
+    fi
+
+    if ! command -v npm >/dev/null 2>&1; then
+        manual "npm не найден: sudo pacman -S npm"
+        return 0
+    fi
+
+    if command -v dsh >/dev/null 2>&1; then
+        ok "dsh уже установлен: $(dsh --version 2>/dev/null | head -n1)"
+    elif $SUDO npm install -g @deepseek-ai/dsh >/dev/null 2>&1; then
+        ok "dsh установлен: $(dsh --version 2>/dev/null | head -n1)"
+    else
+        manual "Не удалось поставить dsh: sudo npm i -g @deepseek-ai/dsh"
+        return 0
+    fi
+
+    info "Запуск Web UI: dsh web (ключ DeepSeek — в Settings → Models, данные в ~/.dsh)"
+}
+
+setup_dsh
+
+# =============================================================================
+# 5. Менеджер входа: ly (или greetd + hyprlogin)
 # =============================================================================
 setup_greetd() {
+    # ly — лёгкий TUI-логин; если он установлен, greetd не трогаем
+    if pacman -Q ly >/dev/null 2>&1; then
+        $SUDO systemctl disable greetd.service 2>/dev/null || true
+        $SUDO systemctl disable getty@tty2.service 2>/dev/null || true
+
+        if $SUDO systemctl enable ly@tty2.service; then
+            ok "ly включён на tty2, greetd отключён."
+        else
+            manual "Не удалось включить ly@tty2.service."
+        fi
+
+        if [[ -f "$CONFIG_SOURCE/ly/config.lua" ]]; then
+            if ly --validate-config "$CONFIG_SOURCE/ly/config.lua" >/dev/null 2>&1; then
+                $SUDO install -Dm644 "$CONFIG_SOURCE/ly/config.lua" /etc/ly/config.lua
+                ok "Конфиг ly установлен: /etc/ly/config.lua"
+            else
+                warned "config/ly/config.lua не прошёл проверку ly --validate-config — оставляю дефолтный."
+            fi
+        fi
+        return 0
+    fi
+
     command -v systemctl >/dev/null 2>&1 || { manual "systemctl не найден — greetd не настроен."; return 0; }
     pacman -Q greetd >/dev/null 2>&1 || { manual "Пакет greetd не установлен — менеджер входа не настроен."; return 0; }
     pacman -Q hyprlogin >/dev/null 2>&1 || manual "AUR-пакет hyprlogin не установлен — экран входа не заработает:
@@ -784,6 +843,7 @@ cat <<'NEXT'
        Super+A — справка по клавишам
 
   6. Редактор: Super+Z запускает ttt в kitty.
+  7. Web UI Harness: dsh web (ключ DeepSeek — в Settings → Models).
      Если ttt не установлен: yay -S ttt-bin.
 
   7. Firewall: проверьте `sudo ufw status`.
