@@ -61,8 +61,9 @@ local function save(list)
 	f:close()
 end
 
-function M:entry()
-	local cwd = tostring(cx.active.current.cwd)
+function M:entry(job)
+	local path = job and job.args and job.args[1]
+	local cwd = tostring(path or cx.active.current.cwd)
 	local target = shorten(cwd)
 	local list = read_list()
 
@@ -86,6 +87,7 @@ function M:entry()
 	save(list)
 	if Pinned then
 		Pinned.bookmarks = list
+		ui.render()
 	end
 	ya.emit("refresh")
 end

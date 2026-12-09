@@ -1,5 +1,9 @@
 [mgr]
 show_hidden = true
+# parent скрыт: 0 / current 4 / preview 3
+ratio = [0, 4, 3]
+# move нужен для подсветки пункта ПКМ-меню под курсором
+mouse_events = [ "click", "scroll", "drag", "move" ]
 
 [opener]
 edit = [
