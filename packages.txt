@@ -12,7 +12,6 @@ firefox
 fish
 git
 github-cli
-greetd
 gst-plugin-pipewire
 hyprland
 hyprpolkitagent
