@@ -676,33 +676,38 @@ pacman -Qqm > "$STATE_DIR/foreign-current.txt" 2>/dev/null && \
 # =============================================================================
 # 6.5 Уборка: сборочные пакеты, сироты, кэш
 # =============================================================================
-# Пакеты, нужные только для сборки AUR: yay поставит их снова, когда понадобится.
+# Пакеты, нужные для сборки AUR.
+# Если base-devel есть в packages.txt, не трогаем их: base-devel от них зависит.
 # pacman/sudo/util-linux/grep/sed сюда НЕ входят — это часть системы.
 BUILD_TOOLS=(gcc make autoconf automake bison flex m4 libtool pkgconf patch fakeroot groff texinfo which)
 
 cleanup_after_install() {
     section "Уборка"
 
-    local remove=() p
-    for p in "${BUILD_TOOLS[@]}"; do
-        pacman -Q "$p" >/dev/null 2>&1 && remove+=("$p")
-    done
+    if [[ " ${PKG_LIST[*]} " == *" base-devel "* ]]; then
+        info "base-devel есть в packages.txt — сборочные пакеты оставлены."
+    else
+        local remove=() p
+        for p in "${BUILD_TOOLS[@]}"; do
+            pacman -Q "$p" >/dev/null 2>&1 && remove+=("$p")
+        done
 
-    if ((${#remove[@]})); then
-        info "Сборочные пакеты (${#remove[@]}): ${remove[*]}"
-        if [[ ! -t 0 ]] && (( ! ASSUME_YES )); then
-            info "Оставлены: нет TTY для подтверждения (--yes снимет без вопросов)."
-        elif confirm "Удалить сборочные пакеты? (yay поставит их снова при сборке AUR)"; then
-            if $SUDO pacman -Rns --noconfirm "${remove[@]}"; then
-                ok "Сборочные пакеты удалены (${#remove[@]})."
+        if ((${#remove[@]})); then
+            info "Сборочные пакеты (${#remove[@]}): ${remove[*]}"
+            if [[ ! -t 0 ]] && (( ! ASSUME_YES )); then
+                info "Оставлены: нет TTY для подтверждения (--yes снимет без вопросов)."
+            elif confirm "Удалить сборочные пакеты? (yay поставит их снова при сборке AUR)"; then
+                if $SUDO pacman -Rns --noconfirm "${remove[@]}"; then
+                    ok "Сборочные пакеты удалены (${#remove[@]})."
+                else
+                    warned "часть сборочных пакетов не удалилась — от них что-то зависит."
+                fi
             else
-                warned "часть сборочных пакетов не удалилась — от них что-то зависит."
+                info "Сборочные пакеты оставлены."
             fi
         else
-            info "Сборочные пакеты оставлены."
+            ok "Сборочных пакетов нет."
         fi
-    else
-        ok "Сборочных пакетов нет."
     fi
 
     # сироты: обычно это makedepends от сборки (go и т. п.)
