@@ -49,6 +49,14 @@ Variants {
                 onClicked: UiState.toggle("launcher")
             }
 
+            IconButton {                      // Приложение (DeepSeek)
+                text: "\uee0d"
+                tooltip: "DeepSeek"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["sh", "-c", "dsh web"])
+            }
+
             IconButton {                      // Приложение (Kitty)
                 text: "\ue795"
                 tooltip: "Kitty"

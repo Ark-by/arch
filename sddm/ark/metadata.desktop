@@ -3,6 +3,7 @@ Name=Ark
 Description=Ark theme: Dracula / Tokyo Night
 Author=ark
 Type=sddm-theme
+QtVersion=6
 Version=1.0
 MainScript=Main.qml
 ConfigFile=theme.conf
