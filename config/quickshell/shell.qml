@@ -9,6 +9,7 @@ ShellRoot {
     ShortcutsMenu {}
     SettingsWindow { id: settingsWin }
     WallpaperPreview {}
+    ServicesMenu {}
 
     // Команды, которые вызывает Hyprland по горячим клавишам
     IpcHandler {
@@ -20,5 +21,6 @@ ShellRoot {
         function settings(): void   { UiState.toggle("settings") }
         function power(): void      { UiState.toggle("power") }
         function shortcuts(): void  { UiState.toggle("shortcuts") }
+        function services(): void   { UiState.toggle("services") }
     }
 }

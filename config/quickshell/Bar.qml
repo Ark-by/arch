@@ -92,6 +92,13 @@ Variants {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
 
+            IconButton {                      // обход блокировок (щит)
+                text: "\uf132"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: UiState.toggle("services")
+            }
+
             IconButton {                      // горячие клавиши (клавиатура)
                 text: "\uf11c"
                 tooltip: "HotKeys"
