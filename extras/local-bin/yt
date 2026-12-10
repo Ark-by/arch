@@ -16,7 +16,7 @@ set -u
 
 PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
 CLASS=ytplayer
-PROFILE="${YT_PROFILE:-$HOME/.mozilla/firefox/yt-player}"
+PROFILE="${YT_PROFILE:-$HOME/.config/mozilla/firefox/yt-player}"
 LOG="${YT_LOG:-}"
 
 log() { [ -n "$LOG" ] && printf '%s %s\n' "$(date +%T)" "$*" >>"$LOG"; }
@@ -80,8 +80,7 @@ if [ ! -d "$PROFILE" ]; then
     mkdir -p "$PROFILE" || exit 1
 fi
 
-MOZ_ENABLE_WAYLAND=1 firefox --new-instance --profile "$PROFILE" --name "$CLASS" \
-    --new-window 'https://www.youtube.com/' >/dev/null 2>&1 &
+MOZ_ENABLE_WAYLAND=1 firefox --new-instance --profile "$PROFILE" --name "$CLASS" >/dev/null 2>&1 &
 
 # ждём появления окна, чтобы повторный клик не запустил второй инстанс
 i=0

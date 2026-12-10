@@ -105,6 +105,7 @@ Variants {
                 tooltip: "Previous"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
+                visible: UiState.playerOpen
                 onClicked: Quickshell.execDetached(["yt", "prev"])
             }
 
@@ -113,6 +114,7 @@ Variants {
                 tooltip: "Play / Pause"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
+                visible: UiState.playerOpen
                 onClicked: Quickshell.execDetached(["yt", "pause"])
             }
 
@@ -121,6 +123,7 @@ Variants {
                 tooltip: "Next"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
+                visible: UiState.playerOpen
                 onClicked: Quickshell.execDetached(["yt", "next"])
             }
 

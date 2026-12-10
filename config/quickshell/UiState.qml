@@ -53,4 +53,20 @@ Singleton {
         onFileChanged: reload()
         onLoaded: root.wallpaper = text().trim()
     }
+
+    // Есть ли окно музыкального плеера (Firefox с app_id ytplayer).
+    // Нужно, чтобы прятать кнопки управления музыкой, когда плеер не запущен.
+    property bool playerOpen: false
+
+    Process {
+        id: playerCheck
+        running: true
+        command: ["sh", "-c",
+            "while :; do if hyprctl clients -j 2>/dev/null | jq -e 'any(.[]; .class==\"ytplayer\")' >/dev/null; then echo 1; else echo 0; fi; sleep 2; done"]
+        stdout: SplitParser {
+            onRead: function(line) {
+                root.playerOpen = String(line).trim() === "1"
+            }
+        }
+    }
 }

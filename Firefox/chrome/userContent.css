@@ -1,0 +1,28 @@
+/* ==========================================================================
+   YouTube — только скрытие элементов (userContent.css, профиль yt-player)
+   Цвета и прозрачность не трогаем.
+   ========================================================================== */
+
+@-moz-document domain("youtube.com"),
+               domain("www.youtube.com"),
+               domain("m.youtube.com"),
+               domain("music.youtube.com") {
+
+  /* описание видео и всё, что ниже него */
+  ytd-watch-metadata #description,
+  #description,
+  ytd-watch-metadata #description-inline-expander,
+  ytd-comments,
+  #comments,
+  #comments-entry-point {
+    display: none !important;
+  }
+
+  /* лента рекомендаций справа/снизу */
+  #secondary,
+  ytd-watch-next-secondary-results-renderer,
+  ytd-watch-flexy #secondary,
+  #related {
+    display: none !important;
+  }
+}

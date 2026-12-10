@@ -8,8 +8,7 @@
 local mainMod     = "SUPER"
 local terminal    = "kitty"
 local fileManager = "kitty -e yazi"
-local editor      = "kitty -e ttt"
-local editor2      = "kitty -e ttt"
+local editor      = "zeditor"
 local browser     = "firefox"
 
 local function bind(keys, dispatcher, description, flags)
@@ -30,7 +29,7 @@ bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal),    "Приложения: Т�
 bind(mainMod .. " + B", hl.dsp.exec_cmd(browser),     "Приложения: Браузер")
 bind(mainMod .. " + Y", hl.dsp.exec_cmd("qs ipc call ui youtube"), "Приложения: YouTube-плеер")
 bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), "Приложения: Файловый менеджер")
-bind(mainMod .. " + Z", hl.dsp.exec_cmd(editor2),      "Приложения: Редактор")
+bind(mainMod .. " + Z", hl.dsp.exec_cmd(editor),      "Приложения: Редактор")
 
 -- Меню панели (Quickshell)
 bind(mainMod .. " + R",  hl.dsp.exec_cmd("qs ipc call ui launcher"),   "Меню панели: Меню приложений")

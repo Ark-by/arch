@@ -45,7 +45,7 @@ local browser     = "firefox"
 -- Autostart necessary processes (like notifications daemons, status bars, etc.)
 -- Or execute your favorite apps at launch like this:
 --
--- hl.on("hyprland.start", function () 
+-- hl.on("hyprland.start", function ()
 --   hl.exec_cmd(terminal)
 --   hl.exec_cmd("nm-applet")
 --   hl.exec_cmd("waybar & hyprpaper & firefox")
@@ -331,7 +331,8 @@ hl.window_rule({
 
     workspace = "special:yt",
     float     = true,
-    size      = "960 540",
+    size      = "552 1000",
+    move      = "1346 58",   -- справа: 1920-552-22
     no_shadow = true,
 })
 

@@ -837,7 +837,27 @@ spacer:is([part~="overflow-start-indicator"], [part~="overflow-end-indicator"]) 
   margin-inline-end: 0 !important;
 }
 
-/* Same width when focused */ 
+/* Same width when focused */
 #urlbar-container:has(#urlbar[focused]) {
   max-width: none !important;
+}
+
+/* ==========================================================================
+   Скрытые элементы панели (добавлено вручную)
+   Show sidebar / Search and manage tabs / Account /
+   Extensions / Try private translations
+   ========================================================================== */
+
+#sidebar-button,
+#alltabs-button,
+#fxa-toolbar-menu-button,
+#unified-extensions-button,
+#translations-button {
+  display: none !important;
+}
+
+/* URL bar page actions: Open in Picture-in-Picture / Share this page */
+#picture-in-picture-button,
+#share-button {
+  display: none !important;
 }
