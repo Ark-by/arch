@@ -1,0 +1,9 @@
+[SddmGreeterTheme]
+Name=Ark
+Description=Ark theme: Dracula / Tokyo Night
+Author=ark
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=ark

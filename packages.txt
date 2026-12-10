@@ -20,7 +20,6 @@ kitty
 libpulse
 linux
 linux-firmware
-ly
 mesa
 mkinitcpio
 nano
@@ -37,6 +36,7 @@ pipewire-pulse
 playerctl
 qt6-wayland
 quickshell
+sddm
 sudo
 ttf-jetbrains-mono-nerd
 ufw

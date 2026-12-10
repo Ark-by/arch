@@ -13,7 +13,7 @@
 #         extras/etc/**                 -> /etc/**               (sudo)
 #         extras/Programs/*             -> ~/Programs/
 #         extras/udev/*.rules           -> /etc/udev/rules.d/    (sudo, если есть)
-#    6. включает ly (tty2) как экран входа;
+#    6. ставит SDDM с темой ark и включает его как экран входа;
 #    7. проверяет shell (fish), fastfetch, команды Hyprland;
 #    8. убирает сборочные пакеты, сирот и кэш пакетов;
 #    9. печатает отчёт: сделано / предупреждения / требует рук.
@@ -35,7 +35,6 @@ DO_PACKAGES=1
 DO_AUR=1
 DO_CONFIG=1
 DO_EXTRAS=1
-DO_GREETER=1
 DO_RUSTDESK=1
 DO_CLEANUP=1
 DRY_RUN=0
@@ -83,7 +82,6 @@ usage() {
   --no-aur         не ставить AUR-пакеты из aur.txt
   --no-config      не восстанавливать config/ в ~/.config
   --no-extras      не разворачивать extras/
-  --no-ly          не настраивать менеджер входа (ly)
   --no-rustdesk    не настраивать RustDesk (uinput, портал)
   --no-cleanup     не убирать сборочные пакеты, сирот и кэш пакетов
   -h, --help       эта справка
@@ -101,7 +99,6 @@ while (($#)); do
         --no-aur)      DO_AUR=0 ;;
         --no-config)   DO_CONFIG=0 ;;
         --no-extras)   DO_EXTRAS=0 ;;
-        --no-ly|--no-greeter) DO_GREETER=0 ;;
         --no-rustdesk) DO_RUSTDESK=0 ;;
         --no-cleanup)  DO_CLEANUP=0 ;;
         -h|--help)     usage; exit 0 ;;
@@ -176,7 +173,7 @@ info "Пакетов из репозиториев: ${#NATIVE_REQUESTED[@]}"
 (( DO_AUR ))    && info "AUR-пакетов: ${#AUR_TO_INSTALL[@]}"
 (( DO_CONFIG )) && info "Конфиги: $CONFIG_SOURCE -> $HOME/.config"
 (( DO_EXTRAS )) && { [[ -d "$EXTRAS_DIR" ]] && info "extras/: найдена" || info "extras/: отсутствует"; }
-(( DO_GREETER )) && info "Менеджер входа: ly (tty2)"
+info "Экран входа: SDDM (тема ark)"
 
 if (( DRY_RUN )); then
     section "Пакеты из репозиториев"
@@ -492,51 +489,24 @@ setup_dsh() {
 setup_dsh
 
 # =============================================================================
-# 5. Менеджер входа: ly (tty2)
+# 5. Экран входа: SDDM с темой ark
 # =============================================================================
-setup_ly() {
-    if ! pacman -Q ly >/dev/null 2>&1; then
-        manual "ly не установлен — менеджер входа не настроен: sudo pacman -S ly"
-        return 0
-    fi
+section "Экран входа (SDDM)"
 
-    # greetd и hyprlogin больше не используются — гасим, если остались с прошлого раза
-    if [[ -f /usr/lib/systemd/system/greetd.service ]]; then
-        $SUDO systemctl disable --now greetd.service 2>/dev/null || true
-        ok "greetd отключён (больше не нужен)."
-    fi
-
-    $SUDO systemctl disable getty@tty2.service 2>/dev/null || true
-
-    if $SUDO systemctl enable ly@tty2.service; then
-        ok "ly включён на tty2."
+if ! pacman -Q sddm >/dev/null 2>&1; then
+    if $SUDO pacman -S --needed --noconfirm sddm; then
+        ok "sddm установлен."
     else
-        manual "Не удалось включить ly@tty2.service."
+        manual "Не удалось установить sddm — тема не установлена."
     fi
+fi
 
-    if [[ -f "$CONFIG_SOURCE/ly/config.lua" ]]; then
-        if ly --validate-config "$CONFIG_SOURCE/ly/config.lua" >/dev/null 2>&1; then
-            $SUDO install -Dm644 "$CONFIG_SOURCE/ly/config.lua" /etc/ly/config.lua
-            ok "Конфиг ly установлен: /etc/ly/config.lua"
-        else
-            warned "config/ly/config.lua не прошёл проверку ly --validate-config — оставлен дефолтный."
-        fi
+if pacman -Q sddm >/dev/null 2>&1; then
+    if $SUDO "$SCRIPT_DIR/sddm/install-sddm.sh" --enable; then
+        ok "Тема SDDM установлена, SDDM включён как экран входа."
+    else
+        manual "Установщик sddm/install-sddm.sh завершился с ошибкой."
     fi
-
-    if pacman -Q hyprlogin >/dev/null 2>&1; then
-        manual "Удалите старый greeter: sudo pacman -Rns hyprlogin"
-    fi
-    if pacman -Q greetd >/dev/null 2>&1; then
-        manual "greetd больше не нужен: sudo pacman -Rns greetd"
-    fi
-    if [[ -e /etc/hyprlogin || -e /etc/greetd ]]; then
-        manual "Остатки старого входа: sudo rm -rf /etc/hyprlogin /etc/greetd"
-    fi
-}
-
-if (( DO_GREETER )); then
-    section "Менеджер входа (ly)"
-    setup_ly
 fi
 
 # =============================================================================
@@ -809,7 +779,7 @@ section "Что сделать после установки"
 cat <<'NEXT'
   1. Если в блоке «Требует рук» выше есть пункты — выполните их до перезагрузки.
   2. Перезагрузитесь.
-  3. На экране ly выберите сессию Hyprland и войдите.
+  3. На экране SDDM выберите сессию Hyprland и войдите.
   4. Откройте терминал — должен появиться fastfetch.
      Если его нет, проверьте, что login shell — fish.
 
@@ -826,11 +796,11 @@ cat <<'NEXT'
   8. Firewall: проверьте `sudo ufw status`.
      Если inactive — включите: sudo ufw enable.
 
-Если ly не запустится, переключитесь на консоль
-Ctrl+Alt+F3 (или F6) и верните обычный getty:
+Если SDDM не запустится, переключитесь на консоль Ctrl+Alt+F3,
+войдите и посмотрите причину:
 
-    sudo systemctl disable ly@tty2.service
-    sudo systemctl enable getty@tty2.service
+    systemctl status sddm
+    journalctl -u sddm -b --no-pager | tail -50
 
 RustDesk:
   • первый вход в систему нужен, чтобы применилась группа input;
