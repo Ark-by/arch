@@ -1,0 +1,92 @@
+#!/bin/sh
+# yt — управление YouTube-плеером (отдельный инстанс Firefox).
+#
+#   yt            показать/спрятать окно (special workspace "yt")
+#   yt pause      пауза / продолжить
+#   yt next       следующий ролик
+#   yt prev       предыдущий ролик
+#
+# Окно имеет app_id "ytplayer" (на Wayland класс задаётся через --name),
+# Hyprland-правило кладёт его в special workspace. Медиа-команды идут через
+# MPRIS конкретного инстанса Firefox — его ищем по PID окна, чтобы не задеть
+# основной браузер.
+#
+# Отладка: YT_LOG=/путь/к/логу yt ...
+set -u
+
+PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+CLASS=ytplayer
+PROFILE="${YT_PROFILE:-$HOME/.mozilla/firefox/yt-player}"
+LOG="${YT_LOG:-}"
+
+log() { [ -n "$LOG" ] && printf '%s %s\n' "$(date +%T)" "$*" >>"$LOG"; }
+
+has_window() {
+    hyprctl clients -j 2>/dev/null |
+        jq -e --arg c "$CLASS" 'any(.[]; .class == $c)' >/dev/null 2>&1
+}
+
+# имя MPRIS-плеера, принадлежащего окну плеера (а не основному Firefox)
+player_name() {
+    local wpid n pid
+    wpid=$(hyprctl clients -j 2>/dev/null |
+        jq -r --arg c "$CLASS" '.[] | select(.class == $c) | .pid' | head -n 1)
+    [ -n "$wpid" ] || return 1
+
+    for n in $(playerctl -l 2>/dev/null); do
+        case "$n" in
+            firefox.*) ;;
+            *) continue ;;
+        esac
+        pid=$(busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
+                org.freedesktop.DBus GetConnectionUnixProcessID s \
+                "org.mpris.MediaPlayer2.$n" 2>/dev/null | awk '{print $2}')
+        if [ "$pid" = "$wpid" ]; then
+            printf '%s\n' "$n"
+            return 0
+        fi
+    done
+    return 1
+}
+
+media() {
+    local name
+    name=$(player_name) || { log "no mpris player for $CLASS"; exit 0; }
+    log "playerctl -p $name $*"
+    playerctl -p "$name" "$@" || exit 0
+}
+
+case "${1:-toggle}" in
+    toggle) ;;
+    pause|play-pause) media play-pause; exit 0 ;;
+    next)             media next;       exit 0 ;;
+    prev|previous)    media previous;   exit 0 ;;
+    *)
+        echo "usage: yt [toggle|pause|next|prev]" >&2
+        exit 2
+        ;;
+esac
+
+log "toggle"
+
+if has_window; then
+    log "window found -> toggle special workspace"
+    exec hyprctl dispatch 'hl.dsp.workspace.toggle_special("yt")'
+fi
+
+log "no window -> launch"
+if [ ! -d "$PROFILE" ]; then
+    firefox --CreateProfile "yt-player $PROFILE" >/dev/null 2>&1 || true
+    mkdir -p "$PROFILE" || exit 1
+fi
+
+MOZ_ENABLE_WAYLAND=1 firefox --new-instance --profile "$PROFILE" --name "$CLASS" \
+    --new-window 'https://www.youtube.com/' >/dev/null 2>&1 &
+
+# ждём появления окна, чтобы повторный клик не запустил второй инстанс
+i=0
+while [ "$i" -lt 80 ]; do
+    has_window && { log "window appeared"; break; }
+    sleep 0.25
+    i=$((i + 1))
+done

@@ -28,6 +28,7 @@ bind(mainMod .. " + escape", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'")
 -- Приложения
 bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal),    "Приложения: Терминал")
 bind(mainMod .. " + B", hl.dsp.exec_cmd(browser),     "Приложения: Браузер")
+bind(mainMod .. " + Y", hl.dsp.exec_cmd("qs ipc call ui youtube"), "Приложения: YouTube-плеер")
 bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager), "Приложения: Файловый менеджер")
 bind(mainMod .. " + Z", hl.dsp.exec_cmd(editor2),      "Приложения: Редактор")
 

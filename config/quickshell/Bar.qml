@@ -92,6 +92,38 @@ Variants {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
 
+            IconButton {                      // YouTube-плеер (special workspace yt)
+                text: "\uf16a"
+                tooltip: "YouTube"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["yt"])
+            }
+
+            IconButton {                      // предыдущий ролик
+                text: "\uf048"
+                tooltip: "Previous"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["yt", "prev"])
+            }
+
+            IconButton {                      // пауза / продолжить
+                text: "\uf04b"
+                tooltip: "Play / Pause"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["yt", "pause"])
+            }
+
+            IconButton {                      // следующий ролик
+                text: "\uf051"
+                tooltip: "Next"
+                baseColor: Theme.accent
+                hoverColor: Theme.fg
+                onClicked: Quickshell.execDetached(["yt", "next"])
+            }
+
             IconButton {                      // обход блокировок (щит)
                 text: "\uf132"
                 baseColor: Theme.accent

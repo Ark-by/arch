@@ -22,5 +22,6 @@ ShellRoot {
         function power(): void      { UiState.toggle("power") }
         function shortcuts(): void  { UiState.toggle("shortcuts") }
         function services(): void   { UiState.toggle("services") }
+        function youtube(): void    { Quickshell.execDetached(["yt"]) }
     }
 }

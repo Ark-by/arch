@@ -324,6 +324,17 @@ hl.window_rule({
     float = true,
 })
 
+-- YouTube-плеер: отдельный инстанс Firefox (app_id ytplayer) -> special workspace
+hl.window_rule({
+    name  = "youtube-player",
+    match = { class = "^ytplayer$" },
+
+    workspace = "special:yt",
+    float     = true,
+    size      = "960 540",
+    no_shadow = true,
+})
+
 -- >>> auto-setup >>>
 -- Автозапуск панели Quickshell и системных демонов
 hl.on("hyprland.start", function()
