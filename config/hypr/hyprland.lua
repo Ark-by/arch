@@ -165,7 +165,7 @@ hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
 
 -- Default springs
-hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, damping = 24.21279333 })
+hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
 hl.animation({ leaf = "border",        enabled = true,  speed = 5.39, bezier = "easeOutQuint" })
@@ -240,11 +240,14 @@ hl.config({
 ---- LAYERS ----
 ----------------
 
-hl.config({
-    layers = {
-        allow_new_top_layers_over_existing_fullscreen = true, -- Set to false to make newly mapped top layers render below existing covering fullscreen window
-    },
-})
+-- В Hyprland 0.55.4 (nixpkgs 26.05) опции layers.* ещё нет — она появилась
+-- в более новых версиях. Оставляем закомментированной, чтобы не было
+-- configerror. На Arch с 0.57+ можно раскомментировать.
+-- hl.config({
+--     layers = {
+--         allow_new_top_layers_over_existing_fullscreen = true,
+--     },
+-- })
 
 
 ---------------
