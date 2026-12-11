@@ -59,6 +59,10 @@ in
     playerctl
   ];
 
+  # npm-скрипты (dsh) запускаются через `#!/usr/bin/env node` — node должен быть
+  # в PATH активационного скрипта (там по умолчанию только coreutils).
+  home.extraActivationPath = [ pkgs.nodejs ];
+
   # ── конфиги репозитория ───────────────────────────────────────────────────
   home.file = lib.mkMerge [
     (lib.listToAttrs (
