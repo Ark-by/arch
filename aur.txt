@@ -1,0 +1,3 @@
+rustdesk-bin
+xdg-desktop-portal-termfilechooser
+yay

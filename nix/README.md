@@ -254,7 +254,10 @@ sudo nixos-rebuild switch --flake "path:/home/ark/arch#nixos"
 
 ## Проверка перед первым `nixos-rebuild` (чек-лист)
 
-- [ ] `nix/machine.nix`: `username`, `repoDir`, `stateVersion`, `bootLoader`;
+- [ ] `nix/machine.nix`: `username`, `repoDir`, `stateVersion`, `bootLoader`
+      (если `repoDir` не совпадает с реальным путём — deploy.sh сам перезапишет файл);
+- [ ] клон полный: есть `config/`, `sddm/`, `extras/`, `Firefox/` (иначе flake
+      соберётся без темы SDDM/userChrome, а deploy.sh предупредит);
 - [ ] `nix/hardware-configuration.nix` существует (deploy.sh копирует);
 - [ ] репозиторий лежит именно по пути `ark.repoDir`;
 - [ ] в `/etc/nixos` остался бэкап (deploy.sh делает сам);

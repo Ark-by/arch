@@ -11,6 +11,11 @@ let
   # Обои по умолчанию — тот же файл, что и в sddm/install-sddm.sh.
   defaultWallpaper = ../extras/Wallpapers/wallhaven-x6yg5l.png;
 
+  # Если клон неполный (нет sddm/ark или обоев), не валим сборку: тема
+  # просто не ставится, остаётся штатная тема SDDM.
+  hasTheme = builtins.pathExists ../sddm/ark;
+  hasWallpaper = builtins.pathExists defaultWallpaper;
+
   arkTheme = pkgs.stdenvNoCC.mkDerivation {
     pname = "sddm-theme-ark";
     version = "1.0";
@@ -25,7 +30,7 @@ let
 
       mkdir -p $out/share/sddm/themes/ark
       cp -r $src/. $out/share/sddm/themes/ark/
-      cp ${defaultWallpaper} $out/share/sddm/themes/ark/background.png
+      ${lib.optionalString hasWallpaper "cp ${defaultWallpaper} $out/share/sddm/themes/ark/background.png"}
 
       # Main.qml линкует background.png относительно темы — путь уже на месте.
       chmod -R u+w,go+rX $out/share/sddm/themes/ark
@@ -45,10 +50,10 @@ in
     enable = true;
 
     # Должно совпадать с именем каталога в $out/share/sddm/themes/.
-    theme = "ark";
+    theme = lib.mkIf hasTheme "ark";
 
     # Гретер Qt6; Wayland-режим не включаем — на Arch использовался X11
-    # (services.xserver.enable и так true ради NVIDIA-модулей).
+    # (services.xserver.enable и так true ради SDDM).
     settings = {
       General = {
         Numlock = "on";
@@ -58,7 +63,7 @@ in
 
   # Пакет в systemPackages нужен, чтобы каталог темы появился в ThemeDir
   # (environment.pathsToLink = [ "/share/sddm" ] делает модуль SDDM).
-  environment.systemPackages = [ arkTheme ];
+  environment.systemPackages = lib.optional hasTheme arkTheme;
 
   # Сессия по умолчанию — Hyprland. Сам .desktop-файл сессии ставит
   # programs.hyprland, поэтому sessionPackages здесь не дублируем.

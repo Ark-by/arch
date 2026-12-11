@@ -91,6 +91,21 @@ command -v nixos-version >/dev/null 2>&1 || die "Это не NixOS (нет nixos
 [[ -f "$REPO_DIR/flake.nix" ]] || die "Рядом со скриптом нет flake.nix — запускайте из корня репозитория"
 [[ -d "$NIX_DIR" ]] || die "Нет каталога nix/ рядом со скриптом"
 
+# Ветка nix должна содержать данные, на которые ссылается flake.
+missing_data=0
+for d in config sddm extras; do
+    if [[ ! -d "$REPO_DIR/$d" ]]; then
+        warn "в репозитории нет каталога $d/ — это неполный клон ветки nix"
+        missing_data=1
+    fi
+done
+if [[ ! -d "$REPO_DIR/Firefox" ]]; then
+    warn "в репозитории нет Firefox/ — userChrome и политики Firefox будут пропущены"
+fi
+if (( missing_data )); then
+    die "скопируйте полное содержимое ветки nix (config/, sddm/, extras/, Firefox/) и повторите"
+fi
+
 say "Система"
 printf '  %s\n' "$(nixos-version)"
 printf '  ядро: %s\n' "$(uname -r)"
@@ -256,7 +271,8 @@ if [[ -f "$MACHINE_FILE" ]]; then
     old_repo="$(grep -oP 'repoDir\s*=\s*"\K[^"]+' "$MACHINE_FILE" 2>/dev/null | head -n1 || true)"
     if [[ -n "$old_repo" && "$old_repo" != "$REPO_DIR" ]]; then
         warn "в machine.nix repoDir=$old_repo, а репозиторий сейчас $REPO_DIR"
-        warn "симлинки в ~/.config будут битыми — перезапишите: sudo ./deploy.sh --force"
+        warn "перезапишу nix/machine.nix с правильным путём (иначе симлинки ~/.config битые)"
+        DO_FORCE=1
     fi
 fi
 MACHINE_CONTENT="$(cat <<EOF

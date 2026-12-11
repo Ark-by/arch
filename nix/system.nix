@@ -9,7 +9,15 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.ark;
-  firefoxPolicies = (builtins.fromJSON (builtins.readFile ../Firefox/policies/policies.json)).policies;
+
+  # Политики Firefox лежат в репозитории. Если файла нет (неполный клон),
+  # не валим сборку — просто не задаём политики.
+  firefoxPoliciesFile = ../Firefox/policies/policies.json;
+  firefoxPolicies =
+    if builtins.pathExists firefoxPoliciesFile then
+      (builtins.fromJSON (builtins.readFile firefoxPoliciesFile)).policies
+    else
+      { };
 in
 {
   # ── Nix ────────────────────────────────────────────────────────────────────

@@ -136,9 +136,13 @@ in
     # Копируем один раз (если каталога нет) — дальше каталог принадлежит тебе.
     arkWallpapers = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       if [ ! -d "$HOME/Pictures/Wallpapers" ]; then
-        echo "Ark: раскладываю обои в ~/Pictures/Wallpapers"
-        run mkdir -p "$HOME/Pictures/Wallpapers"
-        run cp -a "${repoDir}/extras/Wallpapers/." "$HOME/Pictures/Wallpapers/"
+        if [ ! -d "${repoDir}/extras/Wallpapers" ]; then
+          echo "Ark: нет ${repoDir}/extras/Wallpapers — обои не скопированы" >&2
+        else
+          echo "Ark: раскладываю обои в ~/Pictures/Wallpapers"
+          run mkdir -p "$HOME/Pictures/Wallpapers"
+          run cp -a "${repoDir}/extras/Wallpapers/." "$HOME/Pictures/Wallpapers/"
+        fi
       fi
 
       # wallpaper.txt в репозитории содержит /home/ark/... — если пользователь
@@ -166,6 +170,10 @@ in
       copy_chrome() {
         pd="$1"
         if [ ! -d "$pd" ]; then
+          return 0
+        fi
+        if [ ! -d "${repoDir}/Firefox/chrome" ]; then
+          echo "Ark: нет ${repoDir}/Firefox/chrome — пропускаю userChrome" >&2
           return 0
         fi
         echo "Ark: chrome Firefox -> $pd/chrome"
