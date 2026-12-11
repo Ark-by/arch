@@ -133,33 +133,53 @@ in
     '';
 
     # Обои: на Arch их раскладывал install-v2.sh в ~/Pictures/Wallpapers.
-    # Копируем один раз (если каталога нет) — дальше каталог принадлежит тебе.
+    # Копируем, если каталога нет или он пуст (чтобы досыпать после обновления
+    # репозитория); дальше каталог принадлежит тебе.
     arkWallpapers = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      if [ ! -d "$HOME/Pictures/Wallpapers" ]; then
+      wp_dir="$HOME/Pictures/Wallpapers"
+      if [ ! -d "$wp_dir" ] || [ -z "$(ls -A "$wp_dir" 2>/dev/null)" ]; then
         if [ ! -d "${repoDir}/extras/Wallpapers" ]; then
           echo "Ark: нет ${repoDir}/extras/Wallpapers — обои не скопированы" >&2
         else
-          echo "Ark: раскладываю обои в ~/Pictures/Wallpapers"
-          run mkdir -p "$HOME/Pictures/Wallpapers"
-          run cp -a "${repoDir}/extras/Wallpapers/." "$HOME/Pictures/Wallpapers/"
+          echo "Ark: раскладываю обои в $wp_dir"
+          run mkdir -p "$wp_dir"
+          run cp -a "${repoDir}/extras/Wallpapers/." "$wp_dir/"
         fi
       fi
 
-      # wallpaper.txt в репозитории содержит /home/ark/... — если пользователь
-      # другой (или файла нет), подставляем первый попавшийся файл.
+      # wallpapers.txt в репозитории содержит /home/ark/... — если путь не
+      # существует или файла нет, подставляем первый попавшийся файл.
       wfile="$HOME/.config/quickshell/wallpaper.txt"
+      cur=""
       if [ -f "$wfile" ]; then
         cur="$(tr -d '\r\n' < "$wfile")"
-        if [ -n "$cur" ] && [ ! -f "$cur" ]; then
-          new="$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print -quit 2>/dev/null || true)"
-          if [ -n "$new" ]; then
-            if [[ -v DRY_RUN ]]; then
-              echo "Ark: (dry-run) wallpaper.txt -> $new"
-            else
-              printf '%s' "$new" > "$wfile"
-            fi
+      fi
+      if [ -z "$cur" ] || [ ! -f "$cur" ]; then
+        new="$(find "$wp_dir" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print -quit 2>/dev/null || true)"
+        if [ -n "$new" ]; then
+          if [[ -v DRY_RUN ]]; then
+            echo "Ark: (dry-run) wallpaper.txt -> $new"
+          else
+            printf '%s' "$new" > "$wfile"
+            echo "Ark: обои по умолчанию -> $new"
           fi
+        else
+          echo "Ark: в $wp_dir нет картинок — обои не выбраны" >&2
         fi
+      fi
+    '';
+
+    # DeepSeek Harness (dsh) в nixpkgs нет — ставим в ~/.local через npm.
+    # Если сети нет, шаг не валит активацию; повторится на следующем switch.
+    arkDsh = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      if [ -x "$HOME/.local/bin/dsh" ]; then
+        :
+      elif [ -x "${pkgs.nodejs}/bin/npm" ]; then
+        echo "Ark: ставлю dsh в ~/.local (npm)"
+        run ${pkgs.nodejs}/bin/npm install -g --prefix "$HOME/.local" @deepseek-ai/dsh \
+          || echo "Ark: dsh не установился (нет сети?) — повтори: npm install -g --prefix ~/.local @deepseek-ai/dsh" >&2
+      else
+        echo "Ark: npm не найден — dsh не установлен" >&2
       fi
     '';
 

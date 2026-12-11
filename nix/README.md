@@ -188,7 +188,40 @@ GDK_DEBUG=portals zenity --file-selection
 | сервисы `zapret2`, `warp-cli` в меню «Обход блокировок» | их нет в системе; меню убрано из бара и `shell.qml` | при необходимости: `cloudflare-warp` из nixpkgs + свой юнит для zapret, затем вернуть `ServicesMenu` |
 | `hyprlogin`/greetd из старых `extras/etc` | в ветке `nix` их уже нет, экран входа — SDDM | — |
 
-## 9. Откат
+## 9. Если что-то не работает
+
+### Нет обоев
+```sh
+ls ~/Pictures/Wallpapers | head
+cat ~/.config/quickshell/wallpaper.txt
+```
+Активация досыпает обои, если каталог пуст, и чинит `wallpaper.txt`, если путь
+в нём не существует. Достаточно `sudo nixos-rebuild switch --flake "path:/home/ark/arch#nixos"`,
+затем перезапустить `qs` (или перелогиниться).
+
+### Нет `dsh` (кнопка DeepSeek в баре)
+`dsh` нет в nixpkgs, активация ставит его через npm в `~/.local` (при наличии
+сети). Если не поставилось:
+```sh
+npm install -g --prefix ~/.local @deepseek-ai/dsh
+```
+Проверка: `~/.local/bin/dsh --version`.
+
+### yazi открывается пустым
+Сначала лог:
+```sh
+yazi --version
+tail -50 ~/.local/state/yazi/yazi.log
+```
+Проверка с чистым конфигом (исключаем `init.lua`/плагины):
+```sh
+tmp=$(mktemp -d) && YAZI_CONFIG_HOME=$tmp yazi
+```
+Если с чистым конфигом работает — проблема в `~/.config/yazi/init.lua` или
+плагинах (они линкуются из репозитория). Пришли лог, поправим под версию yazi
+из 26.05.
+
+## 10. Откат
 
 | Что | Как |
 |---|---|
@@ -198,7 +231,7 @@ GDK_DEBUG=portals zenity --file-selection
 | убрать симлинки home-manager | переключиться на прежнее поколение; старые файлы лежат рядом как `*.hm-bak` |
 | вернуть конфиг в репозитории | `git checkout -- config/` (правки set-theme тоже там) |
 
-## 10. Обновление 26.05 → 26.11
+## 11. Обновление 26.05 → 26.11
 
 26.05 EOL **31.12.2026**. Когда будете готовы:
 
@@ -211,7 +244,7 @@ sudo ./deploy.sh --force
 `stateVersion` при этом **не меняйте** — он остаётся `26.05` (это версия, с
 которой ставилась система).
 
-## 11. Будущая установка с ISO (справка)
+## 12. Будущая установка с ISO (справка)
 
 ```sh
 # в live-ISO: разметка (пример — весь диск), btrfs
