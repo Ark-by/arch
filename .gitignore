@@ -31,3 +31,10 @@
 # Runtime-файлы при симлинках из репозитория в ~/.config
 /config/fish/fish_variables
 /config/fish/fish_variables.*
+
+# NixOS
+/result
+/result-*
+/.direnv/
+/nix/hardware-configuration.nix.bak-*
+/nix/machine.nix.bak-*

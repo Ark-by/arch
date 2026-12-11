@@ -32,7 +32,7 @@ hl.monitor({
 -- Set programs that you use
 local terminal    = "kitty"
 local fileManager = "kitty -e yazi"
-local editor      = "ttt"
+local editor      = "zeditor"
 local browser     = "firefox"
 
 
@@ -60,6 +60,13 @@ local browser     = "firefox"
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+
+-- NixOS: системные бинарники + ~/.local/bin (set-theme, yt, wallhaven-list.sh)
+-- + профиль home-manager. SDDM/Hyprland не читают ~/.profile и fish config,
+-- поэтому PATH собираем явно, а старый PATH дописываем в конец.
+local userBin = "/etc/profiles/per-user/" .. (os.getenv("USER") or "") .. "/bin"
+hl.env("PATH", "/run/wrappers/bin:/run/current-system/sw/bin:" .. userBin .. ":" ..
+    (os.getenv("PATH") or "") .. ":" .. (os.getenv("HOME") or "") .. "/.local/bin")
 
 
 -----------------------
@@ -341,6 +348,8 @@ hl.window_rule({
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs")
     hl.exec_cmd("dunst")
-    -- polkit-агент нужен pkexec для удаления пакетов из Quickshell
-    hl.exec_cmd("bash -c 'systemctl --user start hyprpolkitagent 2>/dev/null || /usr/lib/hyprpolkitagent/hyprpolkitagent'")
+    -- polkit-агент нужен pkexec (например, для удаления пакетов из Quickshell).
+    -- Юнит hyprpolkitagent.service объявлен в nix/home.nix; на Arch этот вызов
+    -- тоже сработает, если служба включена.
+    hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)

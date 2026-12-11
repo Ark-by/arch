@@ -41,8 +41,8 @@ Variants {
                 }
             }
 
-            IconButton {                      // меню приложений (логотип Arch)
-                text: "\uf303"
+            IconButton {                      // меню приложений (логотип NixOS)
+                text: "\uf313"
                 tooltip: "Menu"
                 baseColor: Theme.accent
                 hoverColor: Theme.fg
@@ -133,13 +133,6 @@ Variants {
                 hoverColor: Theme.fg
                 visible: UiState.playerOpen
                 onClicked: Quickshell.execDetached(["yt", "next"])
-            }
-
-            IconButton {                      // обход блокировок (щит)
-                text: "\uf132"
-                baseColor: Theme.accent
-                hoverColor: Theme.fg
-                onClicked: UiState.toggle("services")
             }
 
             IconButton {                      // горячие клавиши (клавиатура)

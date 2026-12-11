@@ -661,7 +661,6 @@ RMenu = {
 -- yazi.toml поправь и этот список.
 local OPENERS = {
     { label = "Zed Editor", cmd = "zeditor %s" },
-    { label = "TTT Editor", cmd = "kitty -e ttt %s" },
     { label = "Nano Editor", cmd = "kitty -e nano %s" },
     { label = "xdg-open", cmd = "xdg-open %s" },
 }

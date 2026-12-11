@@ -14,7 +14,8 @@
 # Отладка: YT_LOG=/путь/к/логу yt ...
 set -u
 
-PATH="/usr/local/bin:/usr/bin:/bin:${PATH:-}"
+# NixOS: системные бинарники лежат в /run/current-system/sw/bin, а не /usr/bin.
+PATH="/run/current-system/sw/bin:/run/wrappers/bin:${PATH:-}"
 CLASS=ytplayer
 PROFILE="${YT_PROFILE:-$HOME/.config/mozilla/firefox/yt-player}"
 LOG="${YT_LOG:-}"

@@ -176,23 +176,26 @@ else
 fi
 
 # ---------- 5.5 hyprlogin (экран входа) ----------
-hyprlogin_stage="$cfg/hyprlogin/hyprlogin.conf"
-render "$tpl/hyprlogin.conf.tpl" "$hyprlogin_stage"
-if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
-  install -Dm644 "$hyprlogin_stage" /etc/hyprlogin/hyprlogin.conf
-  echo "  hyprlogin  — установлен в /etc/hyprlogin"
-else
-  echo "  hyprlogin  — обновлён $hyprlogin_stage"
-  echo "               применить: sudo install -Dm644 $hyprlogin_stage /etc/hyprlogin/hyprlogin.conf"
-  if [[ -f "$cfg/hyprlogin/autoapply" ]] && command -v pkexec >/dev/null 2>&1; then
-    if pkexec install -Dm644 "$hyprlogin_stage" /etc/hyprlogin/hyprlogin.conf; then
-      echo "               применено автоматически (pkexec)"
-    else
-      echo "               pkexec отменён — выполни команду вручную"
+# Только если hyprlogin реально стоит (на NixOS экран входа — SDDM, файл не нужен).
+if command -v hyprlogin >/dev/null 2>&1 || [[ -d /etc/hyprlogin ]]; then
+  hyprlogin_stage="$cfg/hyprlogin/hyprlogin.conf"
+  render "$tpl/hyprlogin.conf.tpl" "$hyprlogin_stage"
+  if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    install -Dm644 "$hyprlogin_stage" /etc/hyprlogin/hyprlogin.conf
+    echo "  hyprlogin  — установлен в /etc/hyprlogin"
+  else
+    echo "  hyprlogin  — обновлён $hyprlogin_stage"
+    echo "               применить: sudo install -Dm644 $hyprlogin_stage /etc/hyprlogin/hyprlogin.conf"
+    if [[ -f "$cfg/hyprlogin/autoapply" ]] && command -v pkexec >/dev/null 2>&1; then
+      if pkexec install -Dm644 "$hyprlogin_stage" /etc/hyprlogin/hyprlogin.conf; then
+        echo "               применено автоматически (pkexec)"
+      else
+        echo "               pkexec отменён — выполни команду вручную"
+      fi
+    elif command -v notify-send >/dev/null 2>&1; then
+      notify-send -a "set-theme" -u low "hyprlogin: тема обновлена" \
+        "Экран входа применится после: sudo install -Dm644 $hyprlogin_stage /etc/hyprlogin/hyprlogin.conf"
     fi
-  elif command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "set-theme" -u low "hyprlogin: тема обновлена" \
-      "Экран входа применится после: sudo install -Dm644 $hyprlogin_stage /etc/hyprlogin/hyprlogin.conf"
   fi
 fi
 

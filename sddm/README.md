@@ -4,6 +4,13 @@
 Dracula / Tokyo Night с переключателем, поля логина и пароля, кнопка
 «Войти» и три кнопки питания.
 
+> **NixOS:** `install-sddm.sh` — только для Arch. На NixOS тема собирается
+> пакетом `nix/sddm.nix` и лежит в `/run/current-system/sw/share/sddm/themes/ark`;
+> `/etc/sddm.conf.d` не используется. Проверка там:
+> `sddm-greeter-qt6 --test-mode --theme /run/current-system/sw/share/sddm/themes/ark`.
+> Обновить обои на NixOS — поменять `defaultWallpaper` в `nix/sddm.nix`
+> и выполнить `nixos-rebuild switch`.
+
 ## Установка
 
 На новой системе (после `install-v2.sh`):

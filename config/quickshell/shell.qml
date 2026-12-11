@@ -9,7 +9,10 @@ ShellRoot {
     ShortcutsMenu {}
     SettingsWindow { id: settingsWin }
     WallpaperPreview {}
-    ServicesMenu {}
+
+    // ServicesMenu (zapret2 / Cloudflare WARP) на NixOS убран: этих служб в
+    // системе нет. Файл ServicesMenu.qml остался — верните строку ниже и
+    // добавьте юниты, если настроите обход блокировок.
 
     // Команды, которые вызывает Hyprland по горячим клавишам
     IpcHandler {

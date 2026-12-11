@@ -1,7 +1,7 @@
 import QtQuick
 import Quickshell
 
-// Настройки: Темы, Обои и Пакеты. Обычное окно, не layer-shell.
+// Настройки: Темы и Обои. Обычное окно, не layer-shell.
 // Открывается по Super+T / Super+W / Super+S или шестерёнкой в баре.
 FloatingWindow {
     id: win
@@ -12,12 +12,12 @@ FloatingWindow {
     implicitHeight: 620
     color: "transparent"
 
-    onClosed: win.close()
-
+    // На NixOS страница «Пакеты» не работает: она управляет pacman, а пакеты
+    // здесь декларативные (configuration.nix). Поэтому оставлены только темы и
+    // обои; PackagesPage.qml остаётся в репозитории для Arch-ветки.
     readonly property var pages: [
         { id: "themes", name: "Themes", icon: "\uf1fc", source: "ThemesPage.qml" },
-        { id: "wallpapers", name: "Wallpapers", icon: "\uf03e", source: "WallpapersPage.qml" },
-        { id: "packages", name: "Packages", icon: "\uf1b2", source: "PackagesPage.qml" }
+        { id: "wallpapers", name: "Wallpapers", icon: "\uf03e", source: "WallpapersPage.qml" }
     ]
 
     property int currentPage: 0

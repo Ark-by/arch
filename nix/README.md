@@ -1,0 +1,267 @@
+# 🧊 NixOS-слой для ветки `nix`
+
+Этот каталог — «перебор» ветки `nix` под NixOS: те же конфиги, те же темы,
+тот же SDDM и Quickshell, что на Arch, но система собирается декларативно.
+
+| | Arch (ветка `links`) | NixOS (ветка `nix`) |
+|---|---|---|
+| пакеты | `packages.txt` + `aur.txt`, `pacman`/`yay` | `nix/system.nix` (nixpkgs) |
+| конфиги | `install-v2.sh` копирует `config/` в `~/.config` | home-manager линкует их **живыми симлинками** |
+| темы | `set-theme` пишет в `~/.config` | то же, но пишет в репозиторий через симлинк |
+| экран входа | `sddm/install-sddm.sh` копирует тему | пакет `sddm-theme-ark` + модуль SDDM |
+| uinput/RustDesk | ручные `udev`/`modprobe` | `services.udev.extraRules` + `boot.kernelModules` |
+| NVIDIA | `nvidia-open` из репозитория | `hardware.nvidia.open = true` |
+| файрвол | `ufw` | `networking.firewall` (штатный, `ufw` на NixOS не нужен) |
+| обновление | `pacman -Syu` | `nixos-rebuild switch` + поколения/откат |
+
+---
+
+## 1. Что нужно
+
+- NixOS **26.05** «Yarara», x86_64, UEFI, btrfs (установлен и грузится);
+- репозиторий склонирован, например в `/home/ark/arch` (путь важен — из него
+  home-manager делает симлинки);
+- интернет: первый rebuild тянет ~2–3 ГБ (zed, firefox, quickshell, rustdesk);
+- ~10 ГБ свободно на `/nix`.
+
+## 2. Быстрый старт
+
+> ⚠️ Перед первым запуском: старый `/etc/nixos/configuration.nix` перестаёт
+> участвовать в сборке — источником истины становится `nix/`. Дополнительные
+> пользователи, принтеры, docker и прочее из старого конфига перенесите в
+> `nix/system.nix` (бэкап `/etc/nixos` deploy.sh делает сам).
+
+```sh
+cd ~/arch                  # корень этого репозитория
+sudo ./deploy.sh --dry-run # посмотреть, что будет записано (ничего не меняет)
+sudo ./deploy.sh           # бэкап /etc/nixos, machine.nix, nixos-rebuild switch
+sudo reboot
+```
+
+`deploy.sh` сам:
+
+1. копирует `/etc/nixos/hardware-configuration.nix` → `nix/hardware-configuration.nix`;
+2. определяет пользователя, hostname, часовой пояс, `stateVersion` и загрузчик
+   (`grub`/`systemd-boot`) и пишет `nix/machine.nix`;
+3. собирает систему:
+
+```sh
+NIX_CONFIG="experimental-features = nix-command flakes" \
+  nixos-rebuild switch --flake "path:/home/ark/arch#nixos"
+```
+
+(путь — ваш клон репозитория; `deploy.sh` подставляет его сам)
+
+Если что-то пошло не так на этапе `machine.nix` — поправьте значения в
+`nix/machine.nix` руками и повторите `sudo ./deploy.sh`.
+
+Первый rebuild скачивает ~2–3 ГБ и собирает RustDesk (10–20 минут). После
+успешного переключения появится `flake.lock` — закоммитьте его, чтобы версии
+nixpkgs/home-manager зафиксировались.
+
+> `path:` вместо `.#` — чтобы Nix не требовал делать `git add` на
+> `hardware-configuration.nix` и `machine.nix` (в git-режиме незакоммиченные
+> файлы в сборку не попадают).
+
+## 3. Что изменилось в самих конфигах
+
+Минимальные правки, без которых на NixOS не работает:
+
+| Файл | Было (Arch) | Стало (NixOS) |
+|---|---|---|
+| `config/hypr/hyprland.lua` | `hl.exec_cmd("bash -c 'systemctl --user start hyprpolkitagent … \|\| /usr/lib/hyprpolkitagent/…'")` | `systemctl --user start hyprpolkitagent` (юнит объявлен в `nix/home.nix`) |
+| `config/hypr/hyprland.lua` | PATH без `~/.local/bin` | `hl.env("PATH", …)` — иначе `yt`/`set-theme` не находятся из Quickshell |
+| `extras/local-bin/yt` | `PATH=/usr/local/bin:/usr/bin:/bin` | `PATH=/run/current-system/sw/bin:/run/wrappers/bin:…` |
+| `config/quickshell/Bar.qml` | логотип Arch (`\uf303`) | логотип NixOS (`\uf313`), убрана кнопка «Обход блокировок» |
+| `config/quickshell/SettingsWindow.qml` | 3 страницы, включая «Пакеты» (pacman) | 2 страницы: темы и обои (пакеты на NixOS декларативные) |
+| `config/quickshell/shell.qml` | подключён `ServicesMenu` (zapret2/WARP) | не подключён (служб нет) |
+| `config/yazi/yazi.toml`, `config/yazi/init.lua` | пункт «TTT Editor» | убран (ttt нет в nixpkgs) |
+| `extras/local-bin/set-theme` | всегда пишет `hyprlogin.conf` | только если hyprlogin установлен |
+
+Остальное (`hyprland.lua` — кроме PATH/polkit, `keybinds.lua`, остальные QML,
+`zed/*`, `kitty/*`, `themes/*`, `sddm/ark/*`, `Firefox/*`) — без изменений.
+
+## 4. Структура NixOS-слоя
+
+```
+flake.nix              flake: nixpkgs 26.05 + home-manager release-26.05
+deploy.sh              установка/переключение на уже стоящем NixOS
+nix/
+  options.nix          опции ark.* (username, repoDir, hostname, tz, bootloader…)
+  machine.nix          значения этой машины (генерирует deploy.sh)
+  hardware.nix         подключает hardware-configuration.nix (копия из /etc/nixos)
+  system.nix           загрузчик, сеть, звук, NVIDIA, шрифты, uinput, пакеты
+  desktop.nix          Hyprland + порталы (ScreenCast → Hyprland, FileChooser → yazi)
+  sddm.nix             пакет темы ark + SDDM
+  users.nix            пользователь ark + подключение home-manager
+  home.nix             симлинки config/ → ~/.config, скрипты, Firefox chrome, обои
+```
+
+## 5. Как работают конфиги
+
+`nix/home.nix` использует `mkOutOfStoreSymlink`:
+
+```
+~/.config/hypr        -> /home/ark/arch/config/hypr
+~/.config/kitty       -> /home/ark/arch/config/kitty
+~/.config/quickshell  -> /home/ark/arch/config/quickshell
+~/.config/themes      -> /home/ark/arch/config/themes
+~/.config/yazi        -> /home/ark/arch/config/yazi
+~/.config/zed         -> /home/ark/arch/config/zed
+~/.config/fastfetch   -> /home/ark/arch/config/fastfetch
+~/.config/fish/{config.fish,functions,conf.d} -> /home/ark/arch/config/fish/…
+```
+
+Поэтому:
+
+- `set-theme tokyonight` пишет тему **в репозиторий** (как `link-dotfiles.sh`);
+- правки в `~/arch/config/hypr/hyprland.lua` подхватываются Hyprland сразу;
+- `nixos-rebuild` не перетирает конфиги (в store лежат только скрипты и CSS).
+
+Если перенесёте репозиторий в другое место — поменяйте `ark.repoDir` в
+`nix/machine.nix`, иначе симлинки станут битыми (deploy.sh предупредит).
+
+## 6. После первого входа
+
+```sh
+qs --version          # Quickshell 0.3.x
+hyprctl version       # Hyprland 0.55.4 (Lua-конфиг)
+set-theme dracula     # или Super+T → Themes
+fastfetch
+```
+
+Ожидается: SDDM с темой ark → сессия Hyprland → бар Quickshell, `Super+R/W/T/A/S`,
+`Super+Z` (Zed), обои из `~/Pictures/Wallpapers`, файловый менеджер `Super+E`.
+
+## 7. Отдельные вещи
+
+### RustDesk
+
+Ставится из `rustdesk-flutter` (лучше работает на Wayland, чем sciter-версия).
+Пакет свободный (AGPL), но **не кэшируется** — собирается из исходников
+(Flutter + Rust), поэтому первый rebuild заметно длиннее (10–20 минут, может и
+больше). Отключить: `enableRustdesk = false` в `nix/machine.nix`
+(или `sudo ./deploy.sh --no-rustdesk`; при уже существующем `machine.nix`
+нужен `--force`).
+
+`/dev/uinput` и группа `input` уже настроены. Для доступа без входа в систему
+включите сервис (он объявлен в `nix/system.nix`, но по умолчанию выключен):
+
+```nix
+# nix/machine.nix
+enableRustdeskService = true;
+```
+
+и выполните `sudo ./deploy.sh --force` (или `nixos-rebuild switch`).
+
+ScreenCast идёт через `xdg-desktop-portal-hyprland` (см. `nix/desktop.nix`).
+
+### DeepSeek Harness (`dsh web`)
+
+Кнопка DeepSeek в баре запускает `dsh web`, но самого `dsh` в nixpkgs нет:
+
+```sh
+npm config set prefix ~/.local
+npm install -g @deepseek-ai/dsh
+dsh web
+```
+
+`~/.local/bin` уже в PATH графической сессии (см. правку в `hyprland.lua`).
+
+### Выбор файлов через yazi
+
+`xdg-desktop-portal-termfilechooser` + `yazi-wrapper.sh` в `~/.local/bin`,
+конфиг генерируется home-manager'ом с абсолютными путями store. Проверка:
+
+```sh
+GDK_DEBUG=portals zenity --file-selection
+```
+
+## 8. Что НЕ перенесено (осознанно)
+
+| Что | Почему | Чем заменить |
+|---|---|---|
+| `ttt` (был в `yazi.toml` как «TTT Editor») | нет в nixpkgs (AUR `ttt-bin`) | `Super+Z` запускает `zeditor`; пункт из yazi убран, остались Zed/Nano |
+| страница «Пакеты» в настройках Quickshell | управляла `pacman` | пакеты — в `nix/system.nix`, `nixos-rebuild switch` |
+| `ufw` | на NixOS нет модуля, конфликтует с nftables | `networking.firewall` |
+| `yay`/AUR | не нужны | nixpkgs/оверлей |
+| сервисы `zapret2`, `warp-cli` в меню «Обход блокировок» | их нет в системе; меню убрано из бара и `shell.qml` | при необходимости: `cloudflare-warp` из nixpkgs + свой юнит для zapret, затем вернуть `ServicesMenu` |
+| `hyprlogin`/greetd из старых `extras/etc` | в ветке `nix` их уже нет, экран входа — SDDM | — |
+
+## 9. Откат
+
+| Что | Как |
+|---|---|
+| прошлое поколение системы | `sudo nixos-rebuild switch --rollback` |
+| старое поколение при загрузке | меню systemd-boot / GRUB |
+| вернуть старый `/etc/nixos` | `sudo cp -a /var/backups/nixos-<дата>/. /etc/nixos/` |
+| убрать симлинки home-manager | переключиться на прежнее поколение; старые файлы лежат рядом как `*.hm-bak` |
+| вернуть конфиг в репозитории | `git checkout -- config/` (правки set-theme тоже там) |
+
+## 10. Обновление 26.05 → 26.11
+
+26.05 EOL **31.12.2026**. Когда будете готовы:
+
+```sh
+sed -i 's#nixos-26.05#nixos-26.11#; s#release-26.05#release-26.11#' flake.nix
+sudo nix flake update
+sudo ./deploy.sh --force
+```
+
+`stateVersion` при этом **не меняйте** — он остаётся `26.05` (это версия, с
+которой ставилась система).
+
+## 11. Будущая установка с ISO (справка)
+
+```sh
+# в live-ISO: разметка (пример — весь диск), btrfs
+cfdisk /dev/nvme0n1            # ESP 1G (EF00), остальное Linux (8300)
+mkfs.fat -F32 /dev/nvme0n1p1
+mkfs.btrfs -L nixos /dev/nvme0n1p2
+mount /dev/nvme0n1p2 /mnt
+btrfs subvolume create /mnt/@ /mnt/@home /mnt/@nix
+umount /mnt
+mount -o subvol=@,compress=zstd /dev/nvme0n1p2 /mnt
+mkdir -p /mnt/{home,nix,boot}
+mount -o subvol=@home,compress=zstd /dev/nvme0n1p2 /mnt/home
+mount -o subvol=@nix,compress=zstd,noatime /dev/nvme0n1p2 /mnt/nix
+mount /dev/nvme0n1p1 /mnt/boot
+
+nixos-generate-config --root /mnt
+
+# репозиторий — в /mnt/home/ark/arch (git clone или копирование)
+mkdir -p /mnt/home/ark
+git clone -b nix https://github.com/Ark-by/arch.git /mnt/home/ark/arch
+
+# flake ожидает hardware-конфиг и machine.nix внутри репозитория:
+cp /mnt/etc/nixos/hardware-configuration.nix /mnt/home/ark/arch/nix/
+$EDITOR /mnt/home/ark/arch/nix/machine.nix   # repoDir = /home/ark/arch, stateVersion = 26.05
+
+nixos-install --root /mnt --flake "path:/mnt/home/ark/arch#nixos" --no-root-password
+nixos-enter --root /mnt -c 'passwd ark'
+reboot
+```
+
+После первой загрузки `deploy.sh` уже не нужен: `machine.nix` и
+`hardware-configuration.nix` лежат в репозитории. Дальше:
+
+```sh
+cd ~/arch && git add nix/hardware-configuration.nix nix/machine.nix
+sudo nixos-rebuild switch --flake "path:/home/ark/arch#nixos"
+```
+
+---
+
+## Проверка перед первым `nixos-rebuild` (чек-лист)
+
+- [ ] `nix/machine.nix`: `username`, `repoDir`, `stateVersion`, `bootLoader`;
+- [ ] `nix/hardware-configuration.nix` существует (deploy.sh копирует);
+- [ ] репозиторий лежит именно по пути `ark.repoDir`;
+- [ ] в `/etc/nixos` остался бэкап (deploy.sh делает сам);
+- [ ] если GRUB на BIOS: проверьте `firmware`/`grubDevice` в `nix/machine.nix`
+      (deploy.sh определяет прошивку по `/sys/firmware/efi` и диск по `lsblk`,
+      но может ошибиться); для EFI должно быть `firmware = "efi"`;
+- [ ] если ESP смонтирован не в `/boot` (например `/efi`) — проверьте
+      `efiMountPoint` в `nix/machine.nix` (deploy.sh подхватывает из старого
+      конфига, но если там не было — поставьте руками);
+- [ ] свободное место на `/nix` ≥ 10 ГБ.

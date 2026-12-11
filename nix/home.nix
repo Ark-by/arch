@@ -1,0 +1,209 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  Пользовательский слой (home-manager) для ark.
+#
+#  Идея та же, что у link-dotfiles.sh на Arch: конфиги не копируются в store,
+#  а линкуются «живыми» симлинками на этот репозиторий
+#  (config.lib.file.mkOutOfStoreSymlink). Поэтому:
+#    • set-theme пишет прямо в репозиторий, темы переключаются как раньше;
+#    • правки в ~/.config/hypr/hyprland.lua сразу видны Hyprland;
+#    • nixos-rebuild не перетирает конфиги.
+#
+#  Скрипты (~/.local/bin) и chrome-файлы Firefox — обычные копии из store:
+#  их содержимое меняется только вместе с репозиторием.
+# ─────────────────────────────────────────────────────────────────────────────
+{
+  config,
+  lib,
+  pkgs,
+  username,
+  repoDir,
+  stateVersion,
+  ...
+}:
+let
+  cfgDir = "${repoDir}/config";
+  outOfStore = config.lib.file.mkOutOfStoreSymlink;
+
+  # Каталоги ~/.config/<name> -> <repo>/config/<name>
+  configDirs = [
+    "fastfetch"
+    "hypr"
+    "kitty"
+    "quickshell"
+    "themes"
+    "yazi"
+    "zed"
+  ];
+
+  # fish линкуем по частям: fish_variables и runtime-мусор остаются рядом.
+  fishItems = [
+    "config.fish"
+    "functions"
+    "conf.d"
+  ];
+in
+{
+  home.username = username;
+  home.homeDirectory = "/home/${username}";
+  home.stateVersion = stateVersion;
+
+  xdg.enable = true;
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+  };
+
+  home.packages = with pkgs; [
+    micro
+    fastfetch
+    playerctl
+  ];
+
+  # ── конфиги репозитория ───────────────────────────────────────────────────
+  home.file = lib.mkMerge [
+    (lib.listToAttrs (
+      map (name: lib.nameValuePair ".config/${name}" { source = outOfStore "${cfgDir}/${name}"; }) configDirs
+    ))
+
+    (lib.listToAttrs (
+      map (item: lib.nameValuePair ".config/fish/${item}" { source = outOfStore "${cfgDir}/fish/${item}"; }) fishItems
+    ))
+
+    {
+      # set-theme, wallhaven-list.sh, yt — как extras/local-bin на Arch.
+      ".local/bin/set-theme" = {
+        source = ../extras/local-bin/set-theme;
+        executable = true;
+      };
+      ".local/bin/wallhaven-list.sh" = {
+        source = ../extras/local-bin/wallhaven-list.sh;
+        executable = true;
+      };
+      ".local/bin/yt" = {
+        source = ../extras/local-bin/yt;
+        executable = true;
+      };
+
+      # Обёртка для xdg-desktop-portal-termfilechooser (выбор файлов в yazi).
+      ".local/bin/yazi-wrapper.sh" = {
+        source = ../config/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh;
+        executable = true;
+      };
+    }
+  ];
+
+  # termfilechooser: конфиг генерируем сами, потому что в нём нужны абсолютные
+  # пути store-пакетов, а файл из репозитория рассчитан на Arch (/usr/bin).
+  xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
+    [filechooser]
+    cmd=${config.home.homeDirectory}/.local/bin/yazi-wrapper.sh
+    default_dir=$HOME
+    env=TERMCMD=${pkgs.kitty}/bin/kitty
+    env=PATH=${config.home.homeDirectory}/.local/bin:/run/current-system/sw/bin:/run/wrappers/bin
+    open_mode=suggested
+    save_mode=suggested
+  '';
+
+  # ── polkit-агент ──────────────────────────────────────────────────────────
+  # hyprland.lua на старте делает `systemctl --user start hyprpolkitagent`
+  # (ветка с /usr/lib/... на NixOS не нужна). Юнит — здесь.
+  systemd.user.services.hyprpolkitagent = {
+    Unit = {
+      Description = "Hyprland polkit authentication agent";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      # В hyprpolkitagent 0.1.3 бинарник ставится в libexec, а не в bin.
+      ExecStart = "${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent";
+      Restart = "on-failure";
+      RestartSec = 3;
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
+
+  # ── разовые действия при активации ────────────────────────────────────────
+  home.activation = {
+    # Проверка, что repoDir реальный: иначе все симлинки в ~/.config битые.
+    arkCheckRepo = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
+      if [ ! -d "${cfgDir}" ]; then
+        echo "Ark: каталог ${cfgDir} не найден." >&2
+        echo "Ark: проверь ark.repoDir в nix/machine.nix (сейчас ${repoDir})." >&2
+      fi
+    '';
+
+    # Обои: на Arch их раскладывал install-v2.sh в ~/Pictures/Wallpapers.
+    # Копируем один раз (если каталога нет) — дальше каталог принадлежит тебе.
+    arkWallpapers = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      if [ ! -d "$HOME/Pictures/Wallpapers" ]; then
+        echo "Ark: раскладываю обои в ~/Pictures/Wallpapers"
+        run mkdir -p "$HOME/Pictures/Wallpapers"
+        run cp -a "${repoDir}/extras/Wallpapers/." "$HOME/Pictures/Wallpapers/"
+      fi
+
+      # wallpaper.txt в репозитории содержит /home/ark/... — если пользователь
+      # другой (или файла нет), подставляем первый попавшийся файл.
+      wfile="$HOME/.config/quickshell/wallpaper.txt"
+      if [ -f "$wfile" ]; then
+        cur="$(tr -d '\r\n' < "$wfile")"
+        if [ -n "$cur" ] && [ ! -f "$cur" ]; then
+          new="$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print -quit 2>/dev/null || true)"
+          if [ -n "$new" ]; then
+            if [[ -v DRY_RUN ]]; then
+              echo "Ark: (dry-run) wallpaper.txt -> $new"
+            else
+              printf '%s' "$new" > "$wfile"
+            fi
+          fi
+        fi
+      fi
+    '';
+
+    # Firefox: userChrome.css/userContent.css (+ всё, что лежит в Firefox/chrome)
+    # и преф, включающий их. Кладём в профиль по умолчанию и в отдельный
+    # профиль YouTube-плеера (yt-player), если он уже создан.
+    arkFirefoxChrome = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      copy_chrome() {
+        pd="$1"
+        if [ ! -d "$pd" ]; then
+          return 0
+        fi
+        echo "Ark: chrome Firefox -> $pd/chrome"
+        run mkdir -p "$pd/chrome"
+        run cp -a "${repoDir}/Firefox/chrome/." "$pd/chrome/"
+        run touch "$pd/user.js"
+        if ! grep -q 'legacyUserProfileCustomizations' "$pd/user.js"; then
+          if [[ -v DRY_RUN ]]; then
+            echo "Ark: (dry-run) добавил бы преф в $pd/user.js"
+          else
+            printf '%s\n' 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);' >> "$pd/user.js"
+          fi
+        fi
+      }
+
+      ff_root="$HOME/.mozilla/firefox"
+      profile=""
+      if [ -f "$ff_root/profiles.ini" ]; then
+        raw="$(sed -n 's/^Default=//p' "$ff_root/profiles.ini" | head -n 1)"
+        case "$raw" in
+          # современный формат: Default=Profiles/xxxx.default-release
+          Profiles/*) profile="''${raw#Profiles/}" ;;
+          # Default=1 из [ProfileN] — это индекс, не имя каталога
+          *) profile="" ;;
+        esac
+      fi
+      if [ -z "$profile" ] || [ ! -d "$ff_root/$profile" ]; then
+        profile="$(find "$ff_root" -maxdepth 1 -type d -name '*.default*' -printf '%f\n' 2>/dev/null | head -n 1)"
+      fi
+
+      if [ -n "$profile" ]; then
+        copy_chrome "$ff_root/$profile"
+      else
+        echo "Ark: профиль Firefox не найден — chrome применится после первого запуска Firefox." >&2
+      fi
+
+      # yt создаёт профиль в ~/.config/mozilla/firefox/yt-player
+      copy_chrome "$HOME/.config/mozilla/firefox/yt-player"
+    '';
+  };
+}

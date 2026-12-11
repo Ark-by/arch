@@ -8,6 +8,5 @@ mouse_events = [ "click", "scroll", "drag", "move" ]
 [opener]
 edit = [
   { run = 'zeditor %s', desc = "Zed Editor", for = "unix", orphan = true },
-  { run = 'kitty -e ttt %s', desc = "TTT Editor", for = "unix", orphan = true },
   { run = 'kitty -e nano %s', desc = "Nano Editor", for = "unix", orphan = true },
 ]

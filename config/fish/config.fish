@@ -14,7 +14,7 @@ end
 #     end
 # end
 
-# редактор для терминальных программ; Super+Z в Hyprland запускает ttt
+# редактор для терминальных программ; Super+Z в Hyprland запускает Zed
 set -gx EDITOR micro
 set -gx VISUAL micro
 set -gx PAGER less

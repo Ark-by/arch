@@ -6,6 +6,9 @@ import Quickshell.Io
 // Пакеты: явно установленные (pacman -Qe).
 // Репозиторий определяется через pacman -Qmq (AUR) и pacman -Si (repo).
 // Удаление — только после dry-run и подтверждения; критичные пакеты защищены.
+//
+// ARCH-ONLY: на NixOS страница не подключена (SettingsWindow.qml), пакеты
+// декларативные. Файл оставлен для ветки links.
 Item {
     id: page
 
