@@ -1,0 +1,11 @@
+# Единые окончания строк: скрипты и конфиги — LF (важно для NixOS/Linux),
+# бинарники не трогаем.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.woff binary
