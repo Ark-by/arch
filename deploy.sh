@@ -105,6 +105,9 @@ fi
 if (( missing_data )); then
     die "скопируйте полное содержимое ветки nix (config/, sddm/, extras/, Firefox/) и повторите"
 fi
+if [[ ! -f "$REPO_DIR/sddm/ark/Main.qml" ]]; then
+    die "нет sddm/ark/Main.qml — тема SDDM не соберётся, экран входа будет пустым. Обновите репозиторий (git pull) и повторите"
+fi
 
 say "Система"
 printf '  %s\n' "$(nixos-version)"

@@ -68,4 +68,10 @@ in
   # Сессия по умолчанию — Hyprland. Сам .desktop-файл сессии ставит
   # programs.hyprland, поэтому sessionPackages здесь не дублируем.
   services.displayManager.defaultSession = "hyprland";
+
+  # Если темы нет — предупреждаем на сборке, иначе SDDM покажет пустой экран.
+  warnings = lib.optional (!hasTheme) ''
+    ark: не найден sddm/ark — тема экрана входа не установлена, SDDM будет пустым.
+    Обновите репозиторий (git pull) и пересоберите систему.
+  '';
 }
