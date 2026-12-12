@@ -220,6 +220,18 @@ dsh web
 
 `~/.local/bin` уже в PATH графической сессии (см. правку в `hyprland.lua`).
 
+**NixOS-особенность:** нативный аддон dsh (`node-addon-require-builtin`)
+распознаёт только официальные сборки Node, а nixpkgs-Node собран с другими
+флагами — `dsh web` падает с `Unsupported/no-getter`. Поэтому активация
+создаёт обёртку `~/.local/bin/dsh`, которая запускает bin через
+`node --expose-internals` (штатный обход из
+[deepseek-harness#690](https://github.com/deepseek-ai/deepseek-harness/discussions/690)).
+Проверить вручную:
+
+```sh
+node --expose-internals ~/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js web
+```
+
 ### Выбор файлов через yazi
 
 `xdg-desktop-portal-termfilechooser` + `yazi-wrapper.sh` в `~/.local/bin`,
