@@ -8,12 +8,11 @@
 # ─────────────────────────────────────────────────────────────────────────────
 { config, lib, pkgs, ... }:
 let
-  # Порядок бэкендов для ScreenCast: сначала hyprland (умеет окна), затем
-  # luminous как fallback (у него работает захват вывода).
-  screenCast = [
-    "hyprland"
-    "luminous"
-  ];
+  # ScreenCast тоже отдаём luminous: hyprland-портал в 0.55.4 с RustDesk не
+  # работает (сессия создаётся, но поток не отдаётся), а luminous умеет и
+  # ScreenCast, и RemoteDesktop, и при запущенном хелпере спрашивает монитор
+  # через сокет. Порядок: luminous первым.
+  screenCast = [ "luminous" ];
 
   # RemoteDesktop (эмуляция ввода для RustDesk) умеет только luminous —
   # xdg-desktop-portal-hyprland этот интерфейс не реализует.

@@ -159,9 +159,13 @@ ScreenCast идёт через `xdg-desktop-portal-hyprland`, а **RemoteDesktop
 hyprland-портал этот интерфейс не реализует. Оба прописаны в `nix/desktop.nix`:
 
 ```nix
-"org.freedesktop.impl.portal.ScreenCast"     = [ "hyprland" "luminous" ];
+"org.freedesktop.impl.portal.ScreenCast"     = [ "luminous" ];
 "org.freedesktop.impl.portal.RemoteDesktop"  = [ "luminous" ];
 ```
+
+Оба интерфейса — на luminous, потому что hyprland-портал в 0.55.4 не отдаёт
+поток RustDesk (сессия создаётся и тихо умирает). Для остальных приложений
+(окна/стрим) luminous тоже подходит: он умеет Monitor и Window.
 
 Проверка после пересборки:
 ```sh
