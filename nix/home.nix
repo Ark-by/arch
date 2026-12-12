@@ -54,72 +54,127 @@ in
   };
 
   home.packages = with pkgs; [
-    micro
+    # приложения и утилиты пользователя
+    kitty
+    yazi
+    zed-editor
+    quickshell
+    dunst
     fastfetch
     playerctl
+    brightnessctl
+    wl-clipboard
+    cliphist
+    grim
+    slurp
+    imagemagick
+    micro
+    less
+
+    # CLI
+    gh
+    jq
+    curl
+    wget
+    file
+    which
+    unzip
+    _7zz
+    libnotify
+    glib
+    pciutils
+    usbutils
+    procps
+    nodejs
+
+    # polkit-агент (юнит объявлен ниже)
+    hyprpolkitagent
+
+    # песочница для extras/local-bin/isolate
+    bubblewrap
   ];
+
+  programs.git = {
+    enable = true;
+    settings = {
+      user.name = "Ark-by";
+      user.email = "mihamihajlov0@gmail.com";
+      init.defaultBranch = "nix";
+      pull.rebase = true;
+    };
+  };
 
   # npm-скрипты (dsh) запускаются через `#!/usr/bin/env node` — node должен быть
   # в PATH активационного скрипта (там по умолчанию только coreutils).
   home.extraActivationPath = [ pkgs.nodejs ];
 
   # ── конфиги репозитория ───────────────────────────────────────────────────
-  home.file = lib.mkMerge [
+  # Каталоги config/ и элементы fish — через xdg.configFile, чтобы всё
+  # пользовательское было в одном месте. Это те же живые симлинки на репозиторий.
+  xdg.configFile = lib.mkMerge [
     (lib.listToAttrs (
-      map (name: lib.nameValuePair ".config/${name}" { source = outOfStore "${cfgDir}/${name}"; }) configDirs
+      map (name: lib.nameValuePair name { source = outOfStore "${cfgDir}/${name}"; }) configDirs
     ))
 
     (lib.listToAttrs (
-      map (item: lib.nameValuePair ".config/fish/${item}" { source = outOfStore "${cfgDir}/fish/${item}"; }) fishItems
+      map (item: lib.nameValuePair "fish/${item}" { source = outOfStore "${cfgDir}/fish/${item}"; }) fishItems
     ))
 
     {
-      # set-theme, wallhaven-list.sh, yt — как extras/local-bin на Arch.
-      ".local/bin/set-theme" = {
-        source = ../extras/local-bin/set-theme;
-        executable = true;
-      };
-      # Print в Hyprland (config/hypr/keybinds.lua) вызывает этот скрипт.
-      ".local/bin/screenshot" = {
-        source = ../extras/local-bin/screenshot;
-        executable = true;
-      };
-      ".local/bin/wallhaven-list.sh" = {
-        source = ../extras/local-bin/wallhaven-list.sh;
-        executable = true;
-      };
-      ".local/bin/yt" = {
-        source = ../extras/local-bin/yt;
-        executable = true;
-      };
+      # termfilechooser: конфиг генерируем сами, потому что в нём нужны
+      # абсолютные пути store-пакетов, а файл из репозитория рассчитан на Arch.
+      "xdg-desktop-portal-termfilechooser/config".text = ''
+        [filechooser]
+        cmd=${config.home.homeDirectory}/.local/bin/yazi-wrapper.sh
+        default_dir=$HOME
+        env=TERMCMD=${pkgs.kitty}/bin/kitty
+        env=PATH=${config.home.homeDirectory}/.local/bin:/etc/profiles/per-user/${username}/bin:/run/current-system/sw/bin:/run/wrappers/bin
+        open_mode=suggested
+        save_mode=suggested
+      '';
 
-      # Обёртка для xdg-desktop-portal-termfilechooser (выбор файлов в yazi).
-      ".local/bin/yazi-wrapper.sh" = {
-        source = ../config/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh;
-        executable = true;
-      };
+      # RustDesk, запущенный из терминала, приходит в портал с пустым app_id:
+      # luminous показывает "Allow '' to make remote?" на каждое подключение,
+      # причём "Always allow" недоступен (id_valid=false). Для домашней машины
+      # с одним экраном отключаем этот запрос.
+      "xdg-desktop-portal-luminous/config.toml".text = ''
+        remote_permission_check = false
+      '';
     }
   ];
 
-  # termfilechooser: конфиг генерируем сами, потому что в нём нужны абсолютные
-  # пути store-пакетов, а файл из репозитория рассчитан на Arch (/usr/bin).
-  xdg.configFile."xdg-desktop-portal-termfilechooser/config".text = ''
-    [filechooser]
-    cmd=${config.home.homeDirectory}/.local/bin/yazi-wrapper.sh
-    default_dir=$HOME
-    env=TERMCMD=${pkgs.kitty}/bin/kitty
-    env=PATH=${config.home.homeDirectory}/.local/bin:/run/current-system/sw/bin:/run/wrappers/bin
-    open_mode=suggested
-    save_mode=suggested
-  '';
+  # Скрипты — копии в store, меняются только вместе с репозиторием.
+  home.file = {
+    # set-theme, wallhaven-list.sh, yt — как extras/local-bin на Arch.
+    ".local/bin/set-theme" = {
+      source = ../extras/local-bin/set-theme;
+      executable = true;
+    };
+    # Print в Hyprland (config/hypr/keybinds.lua) вызывает этот скрипт.
+    ".local/bin/screenshot" = {
+      source = ../extras/local-bin/screenshot;
+      executable = true;
+    };
+    # Полная изоляция: bubblewrap, приватный HOME, без сети по умолчанию.
+    ".local/bin/isolate" = {
+      source = ../extras/local-bin/isolate;
+      executable = true;
+    };
+    ".local/bin/wallhaven-list.sh" = {
+      source = ../extras/local-bin/wallhaven-list.sh;
+      executable = true;
+    };
+    ".local/bin/yt" = {
+      source = ../extras/local-bin/yt;
+      executable = true;
+    };
 
-  # RustDesk, запущенный из терминала, приходит в портал с пустым app_id:
-  # luminous показывает "Allow '' to make remote?" на каждое подключение,
-  # причём "Always allow" недоступен (id_valid=false). Для домашней машины
-  # с одним экраном отключаем этот запрос. Вернуть — убрать файл/поставить true.
-  xdg.configFile."xdg-desktop-portal-luminous/config.toml".text = ''
-    remote_permission_check = false
-  '';
+    # Обёртка для xdg-desktop-portal-termfilechooser (выбор файлов в yazi).
+    ".local/bin/yazi-wrapper.sh" = {
+      source = ../config/xdg-desktop-portal-termfilechooser/yazi-wrapper.sh;
+      executable = true;
+    };
+  };
 
   # ── polkit-агент ──────────────────────────────────────────────────────────
   # hyprland.lua на старте делает `systemctl --user start hyprpolkitagent`

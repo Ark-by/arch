@@ -9,7 +9,7 @@
 
 | | Arch (ветка `links`) | NixOS (ветка `nix`) |
 |---|---|---|
-| пакеты | `packages.txt` + `aur.txt`, `pacman`/`yay` | `nix/system.nix` (nixpkgs) |
+| пакеты | `packages.txt` + `aur.txt`, `pacman`/`yay` | системные — `nix/system.nix`, пользовательские — `home.packages` в `nix/home.nix` |
 | конфиги | `install-v2.sh` копирует `config/` в `~/.config` | home-manager линкует их **живыми симлинками** |
 | темы | `set-theme` пишет в `~/.config` | то же, но пишет в репозиторий через симлинк |
 | экран входа | `sddm/install-sddm.sh` копирует тему | пакет `sddm-theme-ark` + модуль SDDM |
@@ -95,7 +95,7 @@ nix/
   options.nix          опции ark.* (username, repoDir, hostname, tz, bootloader…)
   machine.nix          значения этой машины (генерирует deploy.sh)
   hardware.nix         подключает hardware-configuration.nix (копия из /etc/nixos)
-  system.nix           загрузчик, сеть, звук, NVIDIA, шрифты, uinput, пакеты
+  system.nix           загрузчик, сеть, звук, NVIDIA, шрифты, uinput, системные пакеты
   desktop.nix          Hyprland + порталы (ScreenCast → Hyprland, FileChooser → yazi)
   sddm.nix             пакет темы ark + SDDM
   users.nix            пользователь ark + подключение home-manager
@@ -287,6 +287,37 @@ $(nix build --no-link --print-out-paths .#node-official)/bin/node \
   ~/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js web
 ```
 
+### Изоляция приложений (`isolate`)
+
+`extras/local-bin/isolate` запускает команду в `bubblewrap`: приватный `HOME`
+на tmpfs, пустой `/tmp`, без сети по умолчанию; видны только `/nix/store`,
+`/run/current-system`, `/etc`, `/usr`, `/bin`, GPU и сокеты Wayland/DBus/PipeWire.
+Конфиги после выхода удаляются.
+
+```sh
+path=$(nix build --no-link --print-out-paths nixpkgs#htop)
+isolate "$path/bin/htop"
+
+# с сетью:
+isolate --net "$path/bin/app"
+```
+
+Ограничение: сокет сессии и GPU пробрасываются, иначе GUI не работает; это
+изоляция файлов/процессов, а не «полный сетевой/DBus-межсетевой барьер».
+Для ещё более строгой изоляции — `podman run --rm` / `systemd-nspawn --ephemeral`.
+
+### Приложения и home-manager
+
+- **Системный слой** (`nix/system.nix`, `nix/desktop.nix`, `nix/sddm.nix`):
+  загрузчик, NVIDIA, PipeWire, NetworkManager, SDDM, порталы, Hyprland,
+  firewall, udev, шрифты, политики Firefox — home-manager этим не управляет.
+- **Пользовательские приложения**: `home.packages` в `nix/home.nix`.
+- **Их конфиги**: `xdg.configFile`/`home.file` (в т.ч. `mkOutOfStoreSymlink`
+  на `config/`), либо модули `programs.*`/`services.*`.
+- **Не включайте одновременно** `programs.hyprland` (HM) и NixOS-модуль
+  Hyprland, `programs.firefox` (HM) и NixOS `programs.firefox` — будет конфликт.
+  Hyprland остаётся системным (Lua-конфиг), Firefox — системным (политики).
+
 ### Выбор файлов через yazi
 
 `xdg-desktop-portal-termfilechooser` + `yazi-wrapper.sh` в `~/.local/bin`,
@@ -301,7 +332,7 @@ GDK_DEBUG=portals zenity --file-selection
 | Что | Почему | Чем заменить |
 |---|---|---|
 | `ttt` (был в `yazi.toml` как «TTT Editor») | нет в nixpkgs (AUR `ttt-bin`) | `Super+Z` запускает `zeditor`; пункт из yazi убран, остались Zed/Nano |
-| страница «Пакеты» в настройках Quickshell | управляла `pacman` | пакеты — в `nix/system.nix`, `nixos-rebuild switch` |
+| страница «Пакеты» в настройках Quickshell | управляла `pacman` | пакеты — `home.packages` в `nix/home.nix` (или системные — в `nix/system.nix`), затем `nixos-rebuild switch` |
 | `ufw` | на NixOS нет модуля, конфликтует с nftables | `networking.firewall` |
 | `yay`/AUR | не нужны | nixpkgs/оверлей |
 | сервисы `zapret2`, `warp-cli` в меню «Обход блокировок» | их нет в системе; меню убрано из бара и `shell.qml` | при необходимости: `cloudflare-warp` из nixpkgs + свой юнит для zapret, затем вернуть `ServicesMenu` |

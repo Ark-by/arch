@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# isolate — запуск команды в bubblewrap-песочнице.
+#
+#   isolate [--net] <команда> [аргументы...]
+#
+# По умолчанию:
+#   • сеть отключена;
+#   • домашний каталог — пустой tmpfs, конфиги удаляются после выхода;
+#   • видны только /nix/store, /run/current-system, /etc, /usr, /bin;
+#   • GPU, /sys, Wayland/DBus/PipeWire-сокеты пробрасываются, чтобы работали GUI и звук.
+#
+# Пример:
+#   path=$(nix build --no-link --print-out-paths nixpkgs#htop)
+#   isolate "$path/bin/htop"
+#
+# С сетью:
+#   isolate --net "$path/bin/app"
+set -euo pipefail
+
+NET=0
+if [ "${1:-}" = "--net" ]; then
+  NET=1
+  shift
+fi
+if [ "$#" -eq 0 ]; then
+  echo "usage: isolate [--net] <command> [args...]" >&2
+  exit 2
+fi
+
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+home="$(mktemp -d)"
+trap 'rm -rf "$home"' EXIT
+
+args=(
+  --unshare-all
+  --die-with-parent
+  --new-session
+  --ro-bind /nix/store /nix/store
+  --ro-bind /run/current-system /run/current-system
+  --ro-bind /etc /etc
+  --ro-bind /usr /usr
+  --ro-bind /bin /bin
+  --proc /proc
+  --dev /dev
+  --tmpfs /tmp
+  --tmpfs /home
+  --dir "$home"
+  --dir "$home/.config"
+  --dir "$home/.local"
+  --dir "$home/.local/share"
+  --dir "$home/.local/state"
+  --dir "$home/.cache"
+  --setenv HOME "$home"
+  --setenv XDG_CONFIG_HOME "$home/.config"
+  --setenv XDG_DATA_HOME "$home/.local/share"
+  --setenv XDG_STATE_HOME "$home/.local/state"
+  --setenv XDG_CACHE_HOME "$home/.cache"
+  --chdir "$home"
+)
+
+[ "$NET" = 1 ] && args+=(--share-net)
+[ -d /dev/dri ] && args+=(--dev-bind /dev/dri /dev/dri)
+[ -d /dev/shm ] && args+=(--dev-bind /dev/shm /dev/shm)
+for d in /dev/nvidia*; do
+  [ -e "$d" ] && args+=(--dev-bind "$d" "$d")
+done
+[ -d /sys ] && args+=(--ro-bind /sys /sys)
+[ -d /run/udev ] && args+=(--ro-bind /run/udev /run/udev)
+[ -d /run/opengl-driver ] && args+=(--ro-bind /run/opengl-driver /run/opengl-driver)
+[ -d "$runtime" ] && args+=(--bind "$runtime" "$runtime")
+[ -d /tmp/.X11-unix ] && args+=(--ro-bind /tmp/.X11-unix /tmp/.X11-unix)
+
+exec bwrap "${args[@]}" -- "$@"

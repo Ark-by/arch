@@ -165,55 +165,23 @@ in
   #     → yay не нужен; rustdesk-flutter — ниже; termfilechooser — в nixpkgs;
   #       ttt в nixpkgs нет (см. nix/README.md).
   environment.systemPackages = with pkgs; [
-    # базовое
-    git
-    curl
-    wget
-    jq
-    gh
-    _7zz
-    unzip
-    file
-    which
+    # системное/root
     nano
-    micro
     btrfs-progs
     efibootmgr
-    pciutils
-    usbutils
-    procps
-    libnotify
-    glib
     hicolor-icon-theme
     adwaita-icon-theme
     breezeCursors
 
-    # рабочий стол и утилиты
-    kitty
-    yazi
-    zed-editor
-    quickshell
-    dunst
+    # сессия и порталы
     uwsm
-    hyprpolkitagent
-    fastfetch
-    playerctl
-    brightnessctl
-    wl-clipboard
-    cliphist
-    grim
-    slurp
     xdg-utils
     xdg-desktop-portal-gtk
     xdg-desktop-portal-termfilechooser
-
-    # Node.js нужен для `dsh web` (кнопка DeepSeek в баре) — сам dsh ставится
-    # отдельно через npm, см. nix/README.md.
-    nodejs
-    imagemagick
-    less
   ]
   ++ lib.optional cfg.enableRustdesk pkgs.rustdesk-flutter;
+  # Пользовательские приложения — в nix/home.nix (home.packages),
+  # чтобы не тащить их в системное замыкание и управлять из home-manager.
 
   # RustDesk-сервис для доступа без входа в систему. Пакет rustdesk-flutter
   # своего systemd-юнита не поставляет — объявляем сами (по умолчанию выкл.).
