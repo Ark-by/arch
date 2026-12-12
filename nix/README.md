@@ -169,6 +169,30 @@ cat /etc/xdg/xdg-desktop-portal/hyprland-portals.conf
 systemctl --user restart xdg-desktop-portal xdg-desktop-portal-hyprland
 ```
 
+#### RustDesk: не получается выбрать монитор
+
+RustDesk 1.4.x (в 26.05 именно 1.4.5) берёт экран через **RemoteDesktop-портал
+luminous**, а выбор монитора делает портал **на самом NixOS**, не в Windows-клиенте:
+
+1. **Графический оверлей.** При подключении на экране NixOS появляется выбор
+   монитора (WaySip) — нужно кликнуть по нужному физически (или через
+   уже открытую локальную сессию).
+2. **TUI-хелпер (удобно по SSH).** Запусти в сессии пользователя `ark`:
+   ```sh
+   lumious_headless_helper
+   ```
+   и подключись с Windows; в терминале стрелками выбери монитор и Enter.
+   Хелпер общается с порталом через `$XDG_RUNTIME_DIR/luminus_selector.sock`
+   и может висеть постоянно (Ctrl+C — выход).
+3. **RustDesk 1.5.4+** умеет DRM-захват вообще без портала:
+   Settings → General → **Use DRM screen capture**. В nixpkgs 26.05 версия
+   1.4.5, так что пока это не про нас.
+
+Ограничение luminous: портал отдаёт **один** поток — переключать мониторы в
+клиенте «на лету» нельзя, для другого монитора переподключись и выбери его
+заново. Если монитор к NixOS не подключён (headless), выбирать нечего — нужен
+физический монитор, dummy-заглушка HDMI или виртуальный вывод Hyprland.
+
 ### DeepSeek Harness (`dsh web`)
 
 Кнопка DeepSeek в баре запускает `dsh web`, но самого `dsh` в nixpkgs нет:
