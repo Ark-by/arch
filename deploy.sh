@@ -62,9 +62,9 @@ deploy.sh — переключить уже установленный NixOS н�
   sudo ./deploy.sh --user ark    если пользователь определился неверно
   sudo ./deploy.sh --hostname X  имя хоста
   sudo ./deploy.sh --tz ZONE     часовой пояс (Europe/Samara)
-  sudo ./deploy.sh --no-rustdesk           не ставить RustDesk
-  sudo ./deploy.sh --rustdesk-service      включить rustdesk.service (доступ без входа)
-  sudo ./deploy.sh --no-rustdesk-service   выключить rustdesk.service
+  sudo ./deploy.sh --no-rustdesk           не ставить RustDesk (включает --force)
+  sudo ./deploy.sh --rustdesk-service      включить rustdesk.service (включает --force)
+  sudo ./deploy.sh --no-rustdesk-service   выключить rustdesk.service (включает --force)
   sudo ./deploy.sh --help        эта справка
 
 При --force переключатели RustDesk (enableRustdesk/enableRustdeskService)
@@ -81,9 +81,9 @@ while (($#)); do
         --boot)     [[ $# -ge 2 ]] || die "--boot требует systemd-boot|grub"; BOOT="$2"; shift ;;
         --hostname) [[ $# -ge 2 ]] || die "--hostname требует имя"; HOSTNAME_ARG="$2"; shift ;;
         --tz)       [[ $# -ge 2 ]] || die "--tz требует зону"; TZ_ARG="$2"; shift ;;
-        --no-rustdesk) RUSTDESK=0; RUSTDESK_EXPLICIT=1 ;;
-        --rustdesk-service) RUSTDESK_SERVICE=1; RUSTDESK_SERVICE_EXPLICIT=1 ;;
-        --no-rustdesk-service) RUSTDESK_SERVICE=0; RUSTDESK_SERVICE_EXPLICIT=1 ;;
+        --no-rustdesk) RUSTDESK=0; RUSTDESK_EXPLICIT=1; DO_FORCE=1 ;;
+        --rustdesk-service) RUSTDESK_SERVICE=1; RUSTDESK_SERVICE_EXPLICIT=1; DO_FORCE=1 ;;
+        --no-rustdesk-service) RUSTDESK_SERVICE=0; RUSTDESK_SERVICE_EXPLICIT=1; DO_FORCE=1 ;;
         --force)    DO_FORCE=1 ;;
         --dry-run)  DRY_RUN=1 ;;
         --yes)      ASSUME_YES=1 ;;
@@ -339,8 +339,8 @@ if (( DRY_RUN )); then
     printf '%s\n' "$MACHINE_CONTENT"
 elif [[ -f "$MACHINE_FILE" && "$DO_FORCE" -eq 0 ]]; then
     warn "$MACHINE_FILE уже есть — оставляю как есть (перезаписать: --force)"
-    if (( RUSTDESK_EXPLICIT )); then
-        warn "выбор по RustDesk не применится, пока файл существует — нужен --force"
+    if (( RUSTDESK_EXPLICIT || RUSTDESK_SERVICE_EXPLICIT )); then
+        warn "флаги RustDesk применятся только с --force — сейчас файл не перезаписывается"
     fi
     printf '  текущие значения:\n'
     sed 's/^/    /' "$MACHINE_FILE"
