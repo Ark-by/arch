@@ -17,6 +17,15 @@ let
       (builtins.fromJSON (builtins.readFile firefoxPoliciesFile)).policies
     else
       { };
+
+  # GTK-настройки (~/.config/gtk-3.0/settings.ini) просят breeze_cursors, но
+  # самой темы в системе не было — GTK уходил в fallback, а RustDesk ругался
+  # "Unable to load from the cursor theme". Копируем только курсоры (16 МБ),
+  # а не весь KDE-стек: в замыкание системы попадут лишь иконки.
+  breezeCursors = pkgs.runCommand "breeze-cursors" { } ''
+    mkdir -p $out/share/icons
+    cp -rL ${pkgs.kdePackages.breeze}/share/icons/breeze_cursors $out/share/icons/
+  '';
 in
 {
   # Официальный Node (nodejs.org) — нужен dsh: его нативный аддон не понимает
@@ -24,6 +33,14 @@ in
   nixpkgs.overlays = [
     (final: prev: {
       node-official = final.callPackage ./pkgs/node-official.nix { };
+
+      # xdg-desktop-portal-luminous 0.1.22 создаёт виртуальную клавиатуру
+      # RemoteDesktop с жёстко зашитой раскладкой "us" и группой 0, поэтому
+      # Alt+Shift из RustDesk не переключал на русский. Патч: us,ru +
+      # переключение группы раскладки (nix/pkgs/luminous-keymap.patch).
+      xdg-desktop-portal-luminous = prev.xdg-desktop-portal-luminous.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./pkgs/luminous-keymap.patch ];
+      });
     })
   ];
 
@@ -169,6 +186,7 @@ in
     glib
     hicolor-icon-theme
     adwaita-icon-theme
+    breezeCursors
 
     # рабочий стол и утилиты
     kitty

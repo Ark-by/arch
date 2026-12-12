@@ -1,0 +1,102 @@
+diff -ruN lum-orig/src/remotedesktop/dispatch.rs lum-new/src/remotedesktop/dispatch.rs
+--- lum-orig/src/remotedesktop/dispatch.rs	1970-01-01 04:00:01.000000000 +0400
++++ lum-new/src/remotedesktop/dispatch.rs	2026-12-12 17:27:34.110626451 +0400
+@@ -37,31 +37,11 @@
+         _conn: &Connection,
+         _qhandle: &QueueHandle<Self>,
+     ) {
+-        if let wl_keyboard::Event::Keymap { format, fd, size } = event {
+-            match format.into_result() {
+-                Ok(wl_keyboard::KeymapFormat::XkbV1) => {
+-                    state.virtual_keyboard.keymap(
+-                        wl_keyboard::KeymapFormat::XkbV1.into(),
+-                        fd.as_fd(),
+-                        size,
+-                    );
+-                    if let Some(xkb_keymap) = unsafe {
+-                        Keymap::new_from_fd(
+-                            &state.xkb_context,
+-                            fd,
+-                            size as usize,
+-                            wl_keyboard::KeymapFormat::XkbV1.into(),
+-                            KEYMAP_COMPILE_NO_FLAGS,
+-                        )
+-                    }
+-                    .expect("Failed to create XKB keymap from file descriptor")
+-                    {
+-                        state.xkb_state = State::new(&xkb_keymap);
+-                        state.xkb_keymap = xkb_keymap;
+-                    }
+-                }
+-                _ => tracing::error!("Cannot obtain valid keymap format from keymap event"),
+-            }
++        if let wl_keyboard::Event::Keymap { .. } = event {
++            // Keymap виртуальной клавиатуры задаётся в init_xkb_objects()
++            // (us,ru + grp:alt_shift_toggle). Не перетираем его keymap'ом
++            // композитора: там может быть только текущая раскладка, и тогда
++            // Alt+Shift из RustDesk не переключает группу.
+         }
+     }
+ }
+diff -ruN lum-orig/src/remotedesktop/state.rs lum-new/src/remotedesktop/state.rs
+--- lum-orig/src/remotedesktop/state.rs	1970-01-01 04:00:01.000000000 +0400
++++ lum-new/src/remotedesktop/state.rs	2026-12-12 17:27:34.105273688 +0400
+@@ -24,6 +24,7 @@
+     pub(crate) virtual_keyboard: ZwpVirtualKeyboardV1,
+     pub(crate) virtual_pointer: ZwlrVirtualPointerV1,
+     pub(crate) mods: u32,
++    pub(crate) layout: u32,
+     pub(crate) xkb_context: Context,
+     pub(crate) xkb_keymap: Keymap,
+     pub(crate) xkb_state: State,
+@@ -55,6 +56,7 @@
+             virtual_keyboard,
+             virtual_pointer,
+             mods: Modifiers::empty().bits(),
++            layout: 0,
+             xkb_context,
+             xkb_keymap,
+             xkb_state,
+@@ -254,17 +256,27 @@
+             Some(Modifiers::CapsLock) => {
+                 if state == pressed_key {
+                     self.mods ^= BitFlags::from_flag(Modifiers::CapsLock).bits();
+-                    self.virtual_keyboard.modifiers(self.mods, 0, 0, 0)
++                    self.virtual_keyboard.modifiers(self.mods, 0, 0, self.layout)
+                 }
+             }
+             // Other modifier keys
+             Some(modifier) => {
++                let alt_down = self.mods & BitFlags::from_flag(Modifiers::Alt).bits() != 0;
++                let shift_down = self.mods & BitFlags::from_flag(Modifiers::Shift).bits() != 0;
+                 if state == pressed_key {
+-                    self.mods |= BitFlags::from_flag(modifier).bits()
++                    self.mods |= BitFlags::from_flag(modifier).bits();
++                    // Alt+Shift переключает раскладку (grp:alt_shift_toggle),
++                    // но key-события модификаторов в portal не приходят —
++                    // группу раскладки передаём в modifiers сами.
++                    if (modifier == Modifiers::Shift && alt_down)
++                        || (modifier == Modifiers::Alt && shift_down)
++                    {
++                        self.layout = (self.layout + 1) % 2;
++                    }
+                 } else {
+                     self.mods &= !BitFlags::from_flag(modifier).bits()
+                 }
+-                self.virtual_keyboard.modifiers(self.mods, 0, 0, 0)
++                self.virtual_keyboard.modifiers(self.mods, 0, 0, self.layout)
+             }
+             // non-modifier key
+             _ => self.virtual_keyboard.key(time, keycode as u32, state),
+diff -ruN lum-orig/src/utils.rs lum-new/src/utils.rs
+--- lum-orig/src/utils.rs	1970-01-01 04:00:01.000000000 +0400
++++ lum-new/src/utils.rs	2026-12-12 17:27:34.104648591 +0400
+@@ -94,7 +94,7 @@
+ 
+ pub fn init_xkb_objects() -> (Context, Keymap, State) {
+     let context = Context::new(CONTEXT_NO_FLAGS);
+-    let keymap = Keymap::new_from_names(&context, "", "", "us", "", None, KEYMAP_COMPILE_NO_FLAGS)
++    let keymap = Keymap::new_from_names(&context, "", "", "us,ru", "", Some("grp:alt_shift_toggle".to_string()), KEYMAP_COMPILE_NO_FLAGS)
+         .expect("xkbcommon keymap panicked!");
+     let state = State::new(&keymap);
+     (context, keymap, state)

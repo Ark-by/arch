@@ -23,6 +23,7 @@ end
 
 -- Система
 bind(mainMod .. " + escape", hl.dsp.exec_cmd("hyprctl dispatch 'hl.dsp.exit()'"), "Система: Выйти из сессии")
+bind("PRINT", hl.dsp.exec_cmd("screenshot full"), "Система: Скриншот — весь экран")
 
 -- Приложения
 bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal),    "Приложения: Терминал")

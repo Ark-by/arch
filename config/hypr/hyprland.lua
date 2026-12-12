@@ -60,6 +60,11 @@ local browser     = "firefox"
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+-- На Arch курсор был Breeze (этого же просят GTK-настройки). В NixOS темы
+-- не было, поэтому Hyprland/GTK показывали fallback (Adwaita). Пакет
+-- breezeCursors объявлен в nix/system.nix.
+hl.env("XCURSOR_THEME", "breeze_cursors")
+hl.env("HYPRCURSOR_THEME", "breeze_cursors")
 
 -- NixOS: системные бинарники + ~/.local/bin (set-theme, yt, wallhaven-list.sh)
 -- + профиль home-manager. SDDM/Hyprland не читают ~/.profile и fish config,

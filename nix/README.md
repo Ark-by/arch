@@ -3,6 +3,10 @@
 Этот каталог — «перебор» ветки `nix` под NixOS: те же конфиги, те же темы,
 тот же SDDM и Quickshell, что на Arch, но система собирается декларативно.
 
+> В этом клоне репозиторий лежит в `/home/ark/dotfiles` (это записано в
+> `nix/machine.nix`, `ark.repoDir`). Ниже в примерах встречается `~/arch` —
+> это «каталог репозитория», подставьте свой путь.
+
 | | Arch (ветка `links`) | NixOS (ветка `nix`) |
 |---|---|---|
 | пакеты | `packages.txt` + `aur.txt`, `pacman`/`yay` | `nix/system.nix` (nixpkgs) |
@@ -208,6 +212,50 @@ luminous**, а выбор монитора делает портал **на са
 заново. Если монитор к NixOS не подключён (headless), выбирать нечего — нужен
 физический монитор, dummy-заглушка HDMI или виртуальный вывод Hyprland.
 
+### Портал спрашивает «Allow "" to make remote?»
+
+Если RustDesk запущен из терминала, портал получает пустой `app_id` и на каждое
+подключение показывает окно с пустым именем. Кнопки: слева `AlwaysAllow`
+(недоступна, потому что id пустой), в центре `Deny`, справа `AllowOnce` — нужно
+нажать **правую**.
+
+В `nix/home.nix` этот запрос отключён
+(`remote_permission_check = false` в
+`~/.config/xdg-desktop-portal-luminous/config.toml`). Если подтверждение нужно —
+поставьте `true` и запускайте RustDesk из меню приложений: тогда `app_id` будет
+не пустым и «Always allow» заработает.
+
+### Раскладка Alt+Shift из RustDesk
+
+RustDesk 1.5 в пользовательской сессии на Wayland отправляет ввод через
+RemoteDesktop-портал (luminous). Портал создаёт виртуальную клавиатуру с
+жёстко зашитой раскладкой `us` и группой 0, поэтому Alt+Shift с Windows не
+переключал на русский (в `hyprctl devices` у
+`hl-virtual-keyboard-xdg-desktop-portal-luminous` был `English (US)`).
+
+В `nix/system.nix` подключён патч `nix/pkgs/luminous-keymap.patch`: клавиатура
+создаётся как `us,ru`, а Alt+Shift меняет группу раскладки (портал передаёт её
+в `modifiers`). После `nixos-rebuild switch` перезайдите/переподключитесь из
+Windows — портал перезапустится вместе с сессией.
+
+Ограничение: переключается раскладка **виртуальной** клавиатуры RustDesk;
+индикатор в баре обновляется по событию Hyprland `activelayout`, но физическая
+клавиатура остаётся на своей раскладке.
+
+### Курсор
+
+На Arch стоял `breeze_cursors` (его же просят GTK-настройки
+`~/.config/gtk-3.0/settings.ini`). В NixOS темы не было — Hyprland и GTK
+показывали fallback (Adwaita), а RustDesk ругался
+`Unable to load from the cursor theme`.
+
+В `nix/system.nix` пакет `breezeCursors` кладёт в системный профиль только
+курсоры Breeze (16 МБ, без KDE-стека), а `config/hypr/hyprland.lua` выставляет
+`XCURSOR_THEME`/`HYPRCURSOR_THEME`. После перезахода курсор станет Breeze.
+
+`Gdk-Message: Unable to load  from the cursor theme` в логе RustDesk — это его
+Flutter/GTK-плагин (пустое имя курсора), на системный курсор не влияет.
+
 ### DeepSeek Harness (`dsh web`)
 
 Кнопка DeepSeek в баре запускает `dsh web`, но самого `dsh` в nixpkgs нет:
@@ -370,6 +418,29 @@ sudo nixos-rebuild switch --flake "path:/home/ark/arch#nixos"
 ```
 
 ---
+
+## 13. Повседневные команды
+
+Репозиторий в этом клоне — `~/dotfiles` (см. `nix/machine.nix`).
+
+| Что | Как |
+|---|---|
+| Пересобрать после правки `nix/*.nix` или `config/*` | `cd ~/dotfiles && sudo nixos-rebuild switch --flake "path:$PWD#nixos"` |
+| То же через `deploy.sh` | `cd ~/dotfiles && sudo ./deploy.sh` |
+| Обновить nixpkgs/home-manager | `nix flake update && sudo ./deploy.sh` (flake.lock останется вашим) |
+| Откатить систему | `sudo nixos-rebuild switch --rollback` (или поколение в systemd-boot) |
+| Добавить пакет | `environment.systemPackages` в `nix/system.nix` (система) или `home.packages` в `nix/home.nix` (пользователь), затем пересобрать |
+| Попробовать пакет без установки | `nix shell nixpkgs#имя` |
+| Логи | `journalctl -b`, `journalctl --user -b`, `hyprctl configerrors` |
+| Тема / обои | `set-theme dracula`, `Super+T` / `Super+W` |
+| Скриншот | `Print` — весь экран (в `~/Pictures/Screenshots`, копия в буфере) |
+| Перезапустить бар | `pkill qs; qs &` (из терминала) |
+| DeepSeek Harness | `dsh web` или кнопка в баре |
+
+> ⚠️ Не запускайте `sudo nixos-rebuild switch` **без** `--flake`: он возьмёт
+> старый `/etc/nixos/configuration.nix` (там KDE Plasma и другая раскладка) и
+> переключит систему на него. Всегда указывайте flake или используйте
+> `deploy.sh`.
 
 ## Проверка перед первым `nixos-rebuild` (чек-лист)
 

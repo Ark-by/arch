@@ -79,6 +79,11 @@ in
         source = ../extras/local-bin/set-theme;
         executable = true;
       };
+      # Print в Hyprland (config/hypr/keybinds.lua) вызывает этот скрипт.
+      ".local/bin/screenshot" = {
+        source = ../extras/local-bin/screenshot;
+        executable = true;
+      };
       ".local/bin/wallhaven-list.sh" = {
         source = ../extras/local-bin/wallhaven-list.sh;
         executable = true;
@@ -106,6 +111,14 @@ in
     env=PATH=${config.home.homeDirectory}/.local/bin:/run/current-system/sw/bin:/run/wrappers/bin
     open_mode=suggested
     save_mode=suggested
+  '';
+
+  # RustDesk, запущенный из терминала, приходит в портал с пустым app_id:
+  # luminous показывает "Allow '' to make remote?" на каждое подключение,
+  # причём "Always allow" недоступен (id_valid=false). Для домашней машины
+  # с одним экраном отключаем этот запрос. Вернуть — убрать файл/поставить true.
+  xdg.configFile."xdg-desktop-portal-luminous/config.toml".text = ''
+    remote_permission_check = false
   '';
 
   # ── polkit-агент ──────────────────────────────────────────────────────────
@@ -199,7 +212,11 @@ in
         fi
       fi
 
-      if [ -f "$dsh_lib" ] && ! grep -q 'node-official' "$dsh_bin" 2>/dev/null; then
+      # Пересоздаём обёртку при каждой активации: в ней зашит store-путь
+      # node-official, а он меняется при обновлении пакета. Со старой
+      # проверкой `grep node-official` обёртка осталась бы указывать на
+      # прежний путь и сломалась бы после nix-collect-garbage.
+      if [ -f "$dsh_lib" ]; then
         run mkdir -p "$HOME/.local/bin"
         if [ -L "$dsh_bin" ]; then
           # npm ставит симлинк на lib/bin.js — его нельзя перезаписывать cat'ом
@@ -242,26 +259,33 @@ in
         fi
       }
 
-      ff_root="$HOME/.mozilla/firefox"
-      profile=""
-      if [ -f "$ff_root/profiles.ini" ]; then
-        # без head: pipefail + head = SIGPIPE у sed и падение активации
-        raw="$(sed -n 's/^Default=//p' "$ff_root/profiles.ini" | sed -n '1p')"
-        case "$raw" in
-          # современный формат: Default=Profiles/xxxx.default-release
-          Profiles/*) profile="''${raw#Profiles/}" ;;
-          # Default=1 из [ProfileN] — это индекс, не имя каталога
-          *) profile="" ;;
-        esac
-      fi
-      if [ -z "$profile" ] || [ ! -d "$ff_root/$profile" ]; then
-        profile="$(find "$ff_root" -maxdepth 1 -type d -name '*.default*' -print -quit 2>/dev/null)"
-        profile="''${profile##*/}"
-      fi
+      # Firefox 14x+ (в 26.11 — 162) хранит профиль в ~/.config/mozilla/firefox,
+      # более старые сборки — в ~/.mozilla/firefox. Проверяем оба каталога,
+      # иначе на NixOS userChrome.css молча не применяется.
+      found_profile=0
+      for ff_root in "$HOME/.mozilla/firefox" "$HOME/.config/mozilla/firefox"; do
+        profile=""
+        if [ -f "$ff_root/profiles.ini" ]; then
+          # без head: pipefail + head = SIGPIPE у sed и падение активации
+          raw="$(sed -n 's/^Default=//p' "$ff_root/profiles.ini" | sed -n '1p')"
+          case "$raw" in
+            # современный формат: Default=Profiles/xxxx.default-release
+            Profiles/*) profile="''${raw#Profiles/}" ;;
+            # Default=1 из [ProfileN] — это индекс, не имя каталога
+            *) profile="" ;;
+          esac
+        fi
+        if [ -z "$profile" ] || [ ! -d "$ff_root/$profile" ]; then
+          profile="$(find "$ff_root" -maxdepth 1 -type d -name '*.default*' -print -quit 2>/dev/null || true)"
+          profile="''${profile##*/}"
+        fi
+        if [ -n "$profile" ] && [ -d "$ff_root/$profile" ]; then
+          copy_chrome "$ff_root/$profile"
+          found_profile=1
+        fi
+      done
 
-      if [ -n "$profile" ]; then
-        copy_chrome "$ff_root/$profile"
-      else
+      if [ "$found_profile" -eq 0 ]; then
         echo "Ark: профиль Firefox не найден — chrome применится после первого запуска Firefox." >&2
       fi
 
