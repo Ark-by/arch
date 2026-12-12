@@ -140,6 +140,8 @@ in
     # Копируем, если каталога нет или он пуст (чтобы досыпать после обновления
     # репозитория); дальше каталог принадлежит тебе.
     arkWallpapers = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      (
+      set +e
       wp_dir="$HOME/Pictures/Wallpapers"
       if [ ! -d "$wp_dir" ] || [ -z "$(ls -A "$wp_dir" 2>/dev/null)" ]; then
         if [ ! -d "${repoDir}/extras/Wallpapers" ]; then
@@ -171,6 +173,7 @@ in
           echo "Ark: в $wp_dir нет картинок — обои не выбраны" >&2
         fi
       fi
+      ) || echo "Ark: шаг с обоями не удался (не критично)" >&2
     '';
 
     # DeepSeek Harness (dsh) в nixpkgs нет — ставим в ~/.local через npm.
@@ -191,6 +194,8 @@ in
     # и преф, включающий их. Кладём в профиль по умолчанию и в отдельный
     # профиль YouTube-плеера (yt-player), если он уже создан.
     arkFirefoxChrome = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      (
+      set +e
       copy_chrome() {
         pd="$1"
         if [ ! -d "$pd" ]; then
@@ -216,7 +221,8 @@ in
       ff_root="$HOME/.mozilla/firefox"
       profile=""
       if [ -f "$ff_root/profiles.ini" ]; then
-        raw="$(sed -n 's/^Default=//p' "$ff_root/profiles.ini" | head -n 1)"
+        # без head: pipefail + head = SIGPIPE у sed и падение активации
+        raw="$(sed -n 's/^Default=//p' "$ff_root/profiles.ini" | sed -n '1p')"
         case "$raw" in
           # современный формат: Default=Profiles/xxxx.default-release
           Profiles/*) profile="''${raw#Profiles/}" ;;
@@ -225,7 +231,8 @@ in
         esac
       fi
       if [ -z "$profile" ] || [ ! -d "$ff_root/$profile" ]; then
-        profile="$(find "$ff_root" -maxdepth 1 -type d -name '*.default*' -printf '%f\n' 2>/dev/null | head -n 1)"
+        profile="$(find "$ff_root" -maxdepth 1 -type d -name '*.default*' -print -quit 2>/dev/null)"
+        profile="''${profile##*/}"
       fi
 
       if [ -n "$profile" ]; then
@@ -236,6 +243,7 @@ in
 
       # yt создаёт профиль в ~/.config/mozilla/firefox/yt-player
       copy_chrome "$HOME/.config/mozilla/firefox/yt-player"
+      ) || echo "Ark: шаг userChrome не удался (не критично)" >&2
     '';
   };
 }

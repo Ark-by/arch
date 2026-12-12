@@ -242,6 +242,15 @@ GDK_DEBUG=portals zenity --file-selection
 
 ## 9. Если что-то не работает
 
+### `home-manager-ark.service` упал при switch
+Активация home-manager не должна валить систему, но если упала:
+```sh
+journalctl -u home-manager-ark -b --no-pager | tail -60
+```
+Косметические шаги (обои, userChrome, dsh) теперь обёрнуты и не прерывают
+активацию; если ошибка в них — просто посмотри вывод и пришли его.
+Повторный запуск без пересборки: `sudo systemctl start home-manager-ark`.
+
 ### Нет обоев
 ```sh
 ls ~/Pictures/Wallpapers | head
