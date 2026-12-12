@@ -7,6 +7,28 @@
 #  сгенерировал бы hyprland.conf, который при наличии Lua игнорируется.
 # ─────────────────────────────────────────────────────────────────────────────
 { config, lib, pkgs, ... }:
+let
+  # Порядок бэкендов для ScreenCast: сначала hyprland (умеет окна), затем
+  # luminous как fallback (у него работает захват вывода).
+  screenCast = [
+    "hyprland"
+    "luminous"
+  ];
+
+  # RemoteDesktop (эмуляция ввода для RustDesk) умеет только luminous —
+  # xdg-desktop-portal-hyprland этот интерфейс не реализует.
+  remoteDesktop = [ "luminous" ];
+
+  portalConfig = {
+    default = [
+      "hyprland"
+      "gtk"
+    ];
+    "org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" ];
+    "org.freedesktop.impl.portal.ScreenCast" = screenCast;
+    "org.freedesktop.impl.portal.RemoteDesktop" = remoteDesktop;
+  };
+in
 {
   programs.hyprland = {
     enable = true;
@@ -23,31 +45,20 @@
   # GTK-темы/настройки приложений (часть программ читает dconf).
   programs.dconf.enable = true;
 
-  # Портал: ScreenCast отдаём Hyprland (нужен RustDesk/Firefox), выбор файлов —
-  # yazi через termfilechooser, остальное — gtk.
+  # Портал: ScreenCast — Hyprland (+luminous), RemoteDesktop — luminous
+  # (нужно RustDesk), выбор файлов — yazi через termfilechooser, остальное gtk.
   xdg.portal = {
     enable = true;
     extraPortals = with pkgs; [
       xdg-desktop-portal-gtk
       xdg-desktop-portal-termfilechooser
+      xdg-desktop-portal-luminous
     ];
     config = {
-      hyprland = {
-        default = [
-          "hyprland"
-          "gtk"
-        ];
-        "org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" ];
-      };
+      hyprland = portalConfig;
       # общий fallback (для не-Hyprland сессий); без default портал уходит
       # в лексикографический порядок реализаций
-      common = {
-        default = [
-          "hyprland"
-          "gtk"
-        ];
-        "org.freedesktop.impl.portal.FileChooser" = [ "termfilechooser" ];
-      };
+      common = portalConfig;
     };
   };
 }

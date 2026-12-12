@@ -154,7 +154,20 @@ enableRustdeskService = true;
 
 и выполните `sudo ./deploy.sh --force` (или `nixos-rebuild switch`).
 
-ScreenCast идёт через `xdg-desktop-portal-hyprland` (см. `nix/desktop.nix`).
+ScreenCast идёт через `xdg-desktop-portal-hyprland`, а **RemoteDesktop** (эмуляция
+ввода, без неё RustDesk не подключается) — через `xdg-desktop-portal-luminous`:
+hyprland-портал этот интерфейс не реализует. Оба прописаны в `nix/desktop.nix`:
+
+```nix
+"org.freedesktop.impl.portal.ScreenCast"     = [ "hyprland" "luminous" ];
+"org.freedesktop.impl.portal.RemoteDesktop"  = [ "luminous" ];
+```
+
+Проверка после пересборки:
+```sh
+cat /etc/xdg/xdg-desktop-portal/hyprland-portals.conf
+systemctl --user restart xdg-desktop-portal xdg-desktop-portal-hyprland
+```
 
 ### DeepSeek Harness (`dsh web`)
 
