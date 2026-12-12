@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────────────────
-#  Ark-by · ветка nix · NixOS 26.05 «Yarara»
+#  Ark-by · ветка nix · NixOS 26.11 «Zokor»
 #
 #  Это тот же репозиторий, что и ветка links (Arch), но системный слой теперь
 #  декларативный: пакеты, SDDM с темой ark, NVIDIA, порталы, RustDesk, uinput и
@@ -17,13 +17,13 @@
 #  Подробности — nix/README.md.
 # ─────────────────────────────────────────────────────────────────────────────
 {
-  description = "Ark-by: NixOS 26.05 + Hyprland + Quickshell + SDDM ark";
+  description = "Ark-by: NixOS 26.11 + Hyprland + Quickshell + SDDM ark";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

@@ -33,10 +33,14 @@
 
     stateVersion = lib.mkOption {
       type = lib.types.str;
-      default = "26.05";
+      default = "26.11";
       description = ''
-        system.stateVersion и home.stateVersion. Менять после первой установки
-        нельзя — только при переустановке системы.
+        system.stateVersion и home.stateVersion.
+
+        Это НЕ текущая версия системы, а версия, с которой она впервые
+        установлена. Новую установку 26.11 начинайте с "26.11"; если
+        обновляетесь с 26.05 — оставьте "26.05" (менять после установки
+        нельзя).
       '';
     };
 

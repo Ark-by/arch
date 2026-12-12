@@ -18,7 +18,8 @@
 
 ## 1. Что нужно
 
-- NixOS **26.05** «Yarara», x86_64, UEFI, btrfs (установлен и грузится);
+- NixOS **26.11** «Zokor» (или 26.05 при обновлении — тогда `stateVersion`
+  остаётся `26.05`), x86_64, UEFI, btrfs (установлен и грузится);
 - репозиторий склонирован, например в `/home/ark/arch` (путь важен — из него
   home-manager делает симлинки);
 - интернет: первый rebuild тянет ~2–3 ГБ (zed, firefox, quickshell, rustdesk);
@@ -84,7 +85,7 @@ nixpkgs/home-manager зафиксировались.
 ## 4. Структура NixOS-слоя
 
 ```
-flake.nix              flake: nixpkgs 26.05 + home-manager release-26.05
+flake.nix              flake: nixpkgs 26.11 + home-manager release-26.11
 deploy.sh              установка/переключение на уже стоящем NixOS
 nix/
   options.nix          опции ark.* (username, repoDir, hostname, tz, bootloader…)
@@ -125,7 +126,7 @@ nix/
 
 ```sh
 qs --version          # Quickshell 0.3.x
-hyprctl version       # Hyprland 0.55.4 (Lua-конфиг)
+hyprctl version       # Hyprland 0.57.2 (Lua-конфиг)
 set-theme dracula     # или Super+T → Themes
 fastfetch
 ```
@@ -152,7 +153,13 @@ fastfetch
 enableRustdeskService = true;
 ```
 
-и выполните `sudo ./deploy.sh --force` (или `nixos-rebuild switch`).
+и выполните `sudo ./deploy.sh --rustdesk-service` (флаг включает сервис и
+сохраняет значение при `--force`) или поправьте `machine.nix` и запустите
+`sudo nixos-rebuild switch --flake "path:<репо>#nixos"` без `deploy.sh`.
+
+Для прямых подключений по IP в файрволе открыт TCP **21118**
+(`networking.firewall.allowedTCPPorts` в `nix/system.nix`); в самом RustDesk
+нужно включить Direct IP Access (`direct-server=Y`). Наружу порт не пробрасывайте.
 
 ScreenCast идёт через `xdg-desktop-portal-hyprland`, а **RemoteDesktop** (эмуляция
 ввода, без неё RustDesk не подключается) — через `xdg-desktop-portal-luminous`:
@@ -163,8 +170,8 @@ hyprland-портал этот интерфейс не реализует. Об�
 "org.freedesktop.impl.portal.RemoteDesktop"  = [ "luminous" ];
 ```
 
-Оба интерфейса — на luminous, потому что hyprland-портал в 0.55.4 не отдаёт
-поток RustDesk (сессия создаётся и тихо умирает). Для остальных приложений
+Оба интерфейса — на luminous, потому что hyprland-портал не отдаёт поток
+RustDesk (сессия создаётся и тихо умирает). Для остальных приложений
 (окна/стрим) luminous тоже подходит: он умеет Monitor и Window.
 
 Проверка после пересборки:
@@ -175,7 +182,7 @@ systemctl --user restart xdg-desktop-portal xdg-desktop-portal-hyprland
 
 #### RustDesk: не получается выбрать монитор
 
-RustDesk 1.4.x (в 26.05 именно 1.4.5) берёт экран через **RemoteDesktop-портал
+RustDesk 1.5.x (в 26.11 — 1.5.0) берёт экран через **RemoteDesktop-портал
 luminous**, а выбор монитора делает портал **на самом NixOS**, не в Windows-клиенте:
 
 1. **Графический оверлей.** При подключении на экране NixOS появляется выбор
@@ -193,8 +200,8 @@ luminous**, а выбор монитора делает портал **на са
    подключён — отключи его на Windows и подключись заново, иначе запрос на
    выбор монитора не придёт (сессия портала уже отработала).
 3. **RustDesk 1.5.4+** умеет DRM-захват вообще без портала:
-   Settings → General → **Use DRM screen capture**. В nixpkgs 26.05 версия
-   1.4.5, так что пока это не про нас.
+   Settings → General → **Use DRM screen capture**. В nixpkgs 26.11 версия
+   1.5.0, так что пока это не про нас.
 
 Ограничение luminous: портал отдаёт **один** поток — переключать мониторы в
 клиенте «на лету» нельзя, для другого монитора переподключись и выбери его
@@ -264,7 +271,7 @@ tmp=$(mktemp -d) && YAZI_CONFIG_HOME=$tmp yazi
 ```
 Если с чистым конфигом работает — проблема в `~/.config/yazi/init.lua` или
 плагинах (они линкуются из репозитория). Пришли лог, поправим под версию yazi
-из 26.05.
+из 26.11.
 
 ## 10. Откат
 
@@ -276,18 +283,24 @@ tmp=$(mktemp -d) && YAZI_CONFIG_HOME=$tmp yazi
 | убрать симлинки home-manager | переключиться на прежнее поколение; старые файлы лежат рядом как `*.hm-bak` |
 | вернуть конфиг в репозитории | `git checkout -- config/` (правки set-theme тоже там) |
 
-## 11. Обновление 26.05 → 26.11
+## 11. Если вы ещё на 26.05
 
-26.05 EOL **31.12.2026**. Когда будете готовы:
+Флейк уже переведён на **26.11** (`nixos-26.11` + `home-manager/release-26.11`),
+поэтому достаточно обновить flake.lock и пересобрать:
 
 ```sh
-sed -i 's#nixos-26.05#nixos-26.11#; s#release-26.05#release-26.11#' flake.nix
+cd ~/arch
 sudo nix flake update
-sudo ./deploy.sh --force
+sudo ./deploy.sh            # machine.nix НЕ перезаписывается, если уже есть
 ```
 
 `stateVersion` при этом **не меняйте** — он остаётся `26.05` (это версия, с
-которой ставилась система).
+которой ставилась система). `deploy.sh` сам сохранит это значение из
+`nix/machine.nix`. После обновления `nixos-version` покажет 26.11, а
+`system.stateVersion` останется 26.05 — это правильно.
+
+Для **новой** установки 26.11: `stateVersion = "26.11"` в `nix/machine.nix`
+(или дайте deploy.sh определить: он возьмёт версию из `nixos-version`).
 
 ## 12. Будущая установка с ISO (справка)
 
@@ -313,7 +326,7 @@ git clone -b nix https://github.com/Ark-by/arch.git /mnt/home/ark/arch
 
 # flake ожидает hardware-конфиг и machine.nix внутри репозитория:
 cp /mnt/etc/nixos/hardware-configuration.nix /mnt/home/ark/arch/nix/
-$EDITOR /mnt/home/ark/arch/nix/machine.nix   # repoDir = /home/ark/arch, stateVersion = 26.05
+$EDITOR /mnt/home/ark/arch/nix/machine.nix   # repoDir = /home/ark/arch, stateVersion = 26.11
 
 nixos-install --root /mnt --flake "path:/mnt/home/ark/arch#nixos" --no-root-password
 nixos-enter --root /mnt -c 'passwd ark'

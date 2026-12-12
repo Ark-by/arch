@@ -165,6 +165,8 @@ hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1}
 hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1}     } })
 
 -- Default springs
+-- В Hyprland 0.55 параметр называется dampening; в 0.57 он accepted как
+-- legacy-алиас, поэтому так совместимо с обеими версиями.
 hl.curve("easy",           { type = "spring", mass = 1, stiffness = 238.1191, dampening = 24.21279333 })
 
 hl.animation({ leaf = "global",        enabled = true,  speed = 10,   bezier = "default" })
@@ -240,9 +242,8 @@ hl.config({
 ---- LAYERS ----
 ----------------
 
--- � Hyprland 0.55.4 (nixpkgs 26.05) ����� layers.* ��� ��� � ��� ���������
--- � ����� ����� �������. ��������� ������������������, ����� �� ����
--- configerror. �� Arch � 0.57+ ����� �����������������.
+-- В Hyprland 0.57 (NixOS 26.11) опция layers.* есть, но при откате на 0.55
+-- она даёт configerror. Оставляем закомментированной; на 0.57 можно включить.
 -- hl.config({
 --     layers = {
 --         allow_new_top_layers_over_existing_fullscreen = true,
@@ -352,7 +353,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs")
     hl.exec_cmd("dunst")
     -- polkit-агент нужен pkexec (например, для удаления пакетов из Quickshell).
-    -- Юнит hyprpolkitagent.service объявлен в nix/home.nix; на Arch этот вызов
-    -- тоже сработает, если служба включена.
+    -- Юнит hyprpolkitagent.service объявлен в nix/home.nix.
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
 end)

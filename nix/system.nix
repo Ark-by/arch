@@ -77,6 +77,9 @@ in
   networking.hostName = cfg.hostName;
   networking.networkmanager.enable = true;
   networking.firewall.enable = true;
+  # RustDesk Direct IP Access (direct-server=Y): входящий TCP 21118.
+  # Нужно только для прямых LAN-подключений; наружу порт не пробрасывать.
+  networking.firewall.allowedTCPPorts = [ 21118 ];
   time.timeZone = cfg.timeZone;
   i18n.defaultLocale = "en_US.UTF-8";
 
@@ -108,7 +111,7 @@ in
   # ── шрифты ────────────────────────────────────────────────────────────────
   fonts.packages = with pkgs; [
     noto-fonts
-    # в nixpkgs 26.05 пакет переименован (noto-fonts-emoji — throw-алиас)
+    # в nixpkgs 26.x пакет переименован (noto-fonts-emoji — throw-алиас)
     noto-fonts-color-emoji
     nerd-fonts.jetbrains-mono
   ];

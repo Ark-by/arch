@@ -6,7 +6,7 @@ yazi/kitty/zed/fish + свои темы):
 | Ветка | Для чего | Установка |
 |---|---|---|
 | `links` | Arch Linux | `./install-v2.sh` (после установки Arch) |
-| `nix` | NixOS 26.05 | `sudo ./deploy.sh` (на уже установленном NixOS) |
+| `nix` | NixOS 26.11 | `sudo ./deploy.sh` (на уже установленном NixOS) |
 
 ## NixOS — быстрый старт
 
@@ -27,7 +27,7 @@ sudo reboot
 живыми симлинками, поэтому `set-theme` и правки работают как на Arch.
 
 📖 Подробно: [nix/README.md](nix/README.md) — что перенесено, что нет, откат,
-обновление 26.05 → 26.11, установка с ISO.
+обновление с 26.05 (stateVersion), установка с ISO.
 
 ## Структура
 

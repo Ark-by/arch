@@ -46,6 +46,8 @@ HOSTNAME_ARG=""
 TZ_ARG=""
 RUSTDESK=1
 RUSTDESK_EXPLICIT=0
+RUSTDESK_SERVICE=0
+RUSTDESK_SERVICE_EXPLICIT=0
 
 usage() {
     cat <<'USAGE'
@@ -60,8 +62,13 @@ deploy.sh — переключить уже установленный NixOS н�
   sudo ./deploy.sh --user ark    если пользователь определился неверно
   sudo ./deploy.sh --hostname X  имя хоста
   sudo ./deploy.sh --tz ZONE     часовой пояс (Europe/Samara)
-  sudo ./deploy.sh --no-rustdesk не ставить RustDesk
+  sudo ./deploy.sh --no-rustdesk           не ставить RustDesk
+  sudo ./deploy.sh --rustdesk-service      включить rustdesk.service (доступ без входа)
+  sudo ./deploy.sh --no-rustdesk-service   выключить rustdesk.service
   sudo ./deploy.sh --help        эта справка
+
+При --force переключатели RustDesk (enableRustdesk/enableRustdeskService)
+сохраняются из старого machine.nix, если не заданы флагами.
 
 Без TTY (например, `sudo ./deploy.sh </dev/null`) подтверждение не спрашивается —
 сборка запускается сразу.
@@ -75,6 +82,8 @@ while (($#)); do
         --hostname) [[ $# -ge 2 ]] || die "--hostname требует имя"; HOSTNAME_ARG="$2"; shift ;;
         --tz)       [[ $# -ge 2 ]] || die "--tz требует зону"; TZ_ARG="$2"; shift ;;
         --no-rustdesk) RUSTDESK=0; RUSTDESK_EXPLICIT=1 ;;
+        --rustdesk-service) RUSTDESK_SERVICE=1; RUSTDESK_SERVICE_EXPLICIT=1 ;;
+        --no-rustdesk-service) RUSTDESK_SERVICE=0; RUSTDESK_SERVICE_EXPLICIT=1 ;;
         --force)    DO_FORCE=1 ;;
         --dry-run)  DRY_RUN=1 ;;
         --yes)      ASSUME_YES=1 ;;
@@ -173,7 +182,7 @@ fi
 if [[ -z "$DETECTED_STATE" ]]; then
     DETECTED_STATE="$(nixos-version 2>/dev/null | grep -oP '^\K[0-9]+\.[0-9]+' || true)"
 fi
-[[ -n "$DETECTED_STATE" ]] || DETECTED_STATE="26.05"
+[[ -n "$DETECTED_STATE" ]] || DETECTED_STATE="26.11"
 
 DETECTED_BOOT="${BOOT:-}"
 if [[ -z "$DETECTED_BOOT" ]]; then
@@ -223,8 +232,23 @@ if [[ "$DETECTED_BOOT" = "grub" && "$DETECTED_FW" = "bios" ]]; then
     fi
 fi
 
+# Сохраняем пользовательские переключатели RustDesk из старого machine.nix,
+# чтобы --force их не сбросил.
+OLD_RUSTDESK=""
+OLD_RUSTDESK_SERVICE=""
+if [[ -f "$MACHINE_FILE" ]]; then
+    OLD_RUSTDESK="$(grep -oP 'enableRustdesk\s*=\s*\K(true|false)' "$MACHINE_FILE" 2>/dev/null | head -n1 || true)"
+    OLD_RUSTDESK_SERVICE="$(grep -oP 'enableRustdeskService\s*=\s*\K(true|false)' "$MACHINE_FILE" 2>/dev/null | head -n1 || true)"
+fi
+if (( ! RUSTDESK_EXPLICIT )) && [[ -n "$OLD_RUSTDESK" ]]; then
+    if [[ "$OLD_RUSTDESK" = "true" ]]; then RUSTDESK=1; else RUSTDESK=0; fi
+fi
+if (( ! RUSTDESK_SERVICE_EXPLICIT )) && [[ -n "$OLD_RUSTDESK_SERVICE" ]]; then
+    if [[ "$OLD_RUSTDESK_SERVICE" = "true" ]]; then RUSTDESK_SERVICE=1; else RUSTDESK_SERVICE=0; fi
+fi
+
 # RustDesk собирается локально и заметно удлиняет первый rebuild — спрашиваем.
-if (( RUSTDESK )) && (( ! ASSUME_YES )) && [[ -t 0 ]]; then
+if (( RUSTDESK )) && (( ! RUSTDESK_EXPLICIT )) && (( ! ASSUME_YES )) && [[ -t 0 ]]; then
     read -r -p "Ставить RustDesk? Сборка локально, 10–20 минут [Y/n] " rustdesk_reply || true
     if [[ "${rustdesk_reply:-}" =~ ^[Nn]$ ]]; then
         RUSTDESK=0
@@ -245,11 +269,12 @@ if [[ -n "$DETECTED_GRUBDEV" ]]; then
     printf '  GRUB-диск:    %s\n' "$DETECTED_GRUBDEV"
 fi
 printf '  rustdesk:     %s\n' "$([[ "$RUSTDESK" -eq 1 ]] && echo on || echo off)"
+printf '  rustdesk.svc: %s\n' "$([[ "$RUSTDESK_SERVICE" -eq 1 ]] && echo on || echo off)"
 
-if [[ "$DETECTED_STATE" != "26.05" ]]; then
-    warn "system.stateVersion=$DETECTED_STATE, а flake собран на nixpkgs 26.05."
-    warn "Это допустимо (stateVersion остаётся прежним), но 26.05 EOL 31.12.2026 —"
-    warn "позже обновите flake.nix на nixos-26.11 / home-manager release-26.11."
+if [[ "$DETECTED_STATE" != "26.11" ]]; then
+    warn "stateVersion=$DETECTED_STATE (не 26.11) — это нормально, если система"
+    warn "ставилась на 26.05 и теперь обновляется до 26.11. Для новой установки"
+    warn "26.11 укажите stateVersion = \"26.11\" в nix/machine.nix."
 fi
 
 # ── hardware-configuration.nix ───────────────────────────────────────────────
@@ -292,7 +317,8 @@ MACHINE_CONTENT="$(cat <<EOF
     hostName = "$DETECTED_HOST";
     timeZone = "$DETECTED_TZ";
 
-    # Менять после установки НЕЛЬЗЯ (это «первая версия» системы).
+    # Версия, с которой система ВПЕРВЫЕ установлена (26.05 при обновлении
+    # с 26.05; 26.11 для новой установки). Менять после установки нельзя.
     stateVersion = "$DETECTED_STATE";
 
     bootLoader = "$DETECTED_BOOT";
@@ -300,8 +326,10 @@ MACHINE_CONTENT="$(cat <<EOF
     firmware = "$DETECTED_FW";
     grubDevice = "$DETECTED_GRUBDEV";
 
-    # RustDesk собирается локально (несвободный libsciter). Выключить: --no-rustdesk.
+    # RustDesk: сборка локальная, выключить --no-rustdesk.
     enableRustdesk = $([[ "$RUSTDESK" -eq 1 ]] && echo true || echo false);
+    # Доступ без входа в систему (rustdesk.service): --rustdesk-service.
+    enableRustdeskService = $([[ "$RUSTDESK_SERVICE" -eq 1 ]] && echo true || echo false);
   };
 }
 EOF
@@ -370,7 +398,7 @@ cat <<NEXT
   2. На экране SDDM выберите сессию Hyprland и войдите.
   3. Проверка в терминале:
        qs --version          # панель Quickshell
-       hyprctl version       # Hyprland 0.55.x (Lua-конфиг)
+       hyprctl version       # Hyprland 0.57.x (Lua-конфиг)
        set-theme dracula     # переключение темы (файлы в ${REPO_DIR}/config)
        fastfetch
   4. DeepSeek Harness (кнопка в баре):
