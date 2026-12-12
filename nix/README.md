@@ -221,15 +221,22 @@ dsh web
 `~/.local/bin` уже в PATH графической сессии (см. правку в `hyprland.lua`).
 
 **NixOS-особенность:** нативный аддон dsh (`node-addon-require-builtin`)
-распознаёт только официальные сборки Node, а nixpkgs-Node собран с другими
-флагами — `dsh web` падает с `Unsupported/no-getter`. Поэтому активация
-создаёт обёртку `~/.local/bin/dsh`, которая запускает bin через
-`node --expose-internals` (штатный обход из
-[deepseek-harness#690](https://github.com/deepseek-ai/deepseek-harness/discussions/690)).
+ищет в машинном коде V8 конкретный байтовый шаблон и узнаёт только официальные
+сборки Node. Node из nixpkgs собран с `-fno-omit-frame-pointer` — шаблон не
+совпадает, и `dsh web` падает с `Unsupported/no-getter`
+([deepseek-harness#690](https://github.com/deepseek-ai/deepseek-harness/discussions/690)).
+`--expose-internals` в dsh 0.2.x уже не помогает: аддон требуется жёстко.
+
+Поэтому в flake добавлен пакет `node-official` (официальный тарбол с
+nodejs.org, пропатченный `autoPatchelfHook`): активация ставит dsh его npm и
+создаёт обёртку `~/.local/bin/dsh`, которая запускает bin официальным Node.
 Проверить вручную:
 
 ```sh
-node --expose-internals ~/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js web
+/run/current-system/sw/bin/dsh web     # обёртка из активации
+# или напрямую:
+$(nix build --no-link --print-out-paths .#node-official)/bin/node \
+  ~/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js web
 ```
 
 ### Выбор файлов через yazi

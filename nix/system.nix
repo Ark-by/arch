@@ -9,7 +9,6 @@
 { config, lib, pkgs, ... }:
 let
   cfg = config.ark;
-
   # Политики Firefox лежат в репозитории. Если файла нет (неполный клон),
   # не валим сборку — просто не задаём политики.
   firefoxPoliciesFile = ../Firefox/policies/policies.json;
@@ -20,6 +19,14 @@ let
       { };
 in
 {
+  # Официальный Node (nodejs.org) — нужен dsh: его нативный аддон не понимает
+  # Node, собранный nixpkgs (см. nix/pkgs/node-official.nix).
+  nixpkgs.overlays = [
+    (final: prev: {
+      node-official = final.callPackage ./pkgs/node-official.nix { };
+    })
+  ];
+
   # ── Nix ────────────────────────────────────────────────────────────────────
   nix.settings = {
     experimental-features = [

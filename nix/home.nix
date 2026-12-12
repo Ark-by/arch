@@ -177,38 +177,39 @@ in
     '';
 
     # DeepSeek Harness (dsh) в nixpkgs нет — ставим в ~/.local через npm.
-    # Nix-собранный Node нативный аддон dsh не распознаёт
-    # (node-addon-require-builtin: Unsupported/no-getter), поэтому запускаем
-    # bin через `node --expose-internals` — это штатный обход из обсуждения
-    # deepseek-harness#690. Обёртка переживает переустановку npm-пакета: если
-    # npm вернул симлинк, активация снова ставит обёртку.
+    # Нативный аддон dsh не распознаёт Node, собранный nixpkgs
+    # (node-addon-require-builtin: Unsupported/no-getter), поэтому и установка,
+    # и запуск идут через ОФИЦИАЛЬНЫЙ Node с nodejs.org
+    # (nix/pkgs/node-official.nix). Обёртка переживает переустановку пакета.
     arkDsh = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       (
       set +e
       dsh_lib="$HOME/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js"
       dsh_bin="$HOME/.local/bin/dsh"
+      node_bin="${pkgs.node-official}/bin/node"
+      npm_cli="${pkgs.node-official}/lib/node_modules/npm/bin/npm-cli.js"
 
       if [ ! -f "$dsh_lib" ]; then
-        if [ -x "${pkgs.nodejs}/bin/npm" ]; then
-          echo "Ark: ставлю dsh в ~/.local (npm)"
-          run ${pkgs.nodejs}/bin/npm install -g --prefix "$HOME/.local" @deepseek-ai/dsh \
-            || echo "Ark: dsh не установился (нет сети?) — повтори: npm install -g --prefix ~/.local @deepseek-ai/dsh" >&2
+        if [ -f "$npm_cli" ]; then
+          echo "Ark: ставлю dsh в ~/.local (npm, официальный Node)"
+          run "$node_bin" "$npm_cli" install -g --prefix "$HOME/.local" @deepseek-ai/dsh \
+            || echo "Ark: dsh не установился (нет сети?) — повтори: $node_bin $npm_cli install -g --prefix ~/.local @deepseek-ai/dsh" >&2
         else
-          echo "Ark: npm не найден — dsh не установлен" >&2
+          echo "Ark: официальный npm не найден — dsh не установлен" >&2
         fi
       fi
 
-      if [ -f "$dsh_lib" ] && ! grep -q -- '--expose-internals' "$dsh_bin" 2>/dev/null; then
+      if [ -f "$dsh_lib" ] && ! grep -q 'node-official' "$dsh_bin" 2>/dev/null; then
         run mkdir -p "$HOME/.local/bin"
         if [ -L "$dsh_bin" ]; then
           # npm ставит симлинк на lib/bin.js — его нельзя перезаписывать cat'ом
           run rm -f "$dsh_bin"
         fi
         printf '%s\n' '#!/bin/sh' \
-          "exec ${pkgs.nodejs}/bin/node --expose-internals \"\$HOME/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js\" \"\$@\"" \
+          "exec $node_bin \"\$HOME/.local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js\" \"\$@\"" \
           > "$dsh_bin"
         run chmod +x "$dsh_bin"
-        echo "Ark: dsh обёрнут через node --expose-internals (обход Nix-Node)"
+        echo "Ark: dsh -> официальный Node (обход Nix-Node)"
       fi
       ) || echo "Ark: шаг dsh не удался (не критично)" >&2
     '';

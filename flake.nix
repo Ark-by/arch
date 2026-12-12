@@ -56,5 +56,9 @@
           home-manager.nixosModules.home-manager
         ];
       };
+
+      # Для ручной проверки: nix run .#node-official -- --version
+      packages.${system}.node-official =
+        nixpkgs.legacyPackages.${system}.callPackage ./nix/pkgs/node-official.nix { };
     };
 }
